@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="bn" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#060916">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>App Locker &amp; Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="application-name" content="Vault">
+<meta name="apple-mobile-web-app-title" content="Vault">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060916;--text:#f3f5ff;--dim:#8f98bb;--faint:#5b6385;
+  --glass:rgba(255,255,255,.055);--glass-2:rgba(255,255,255,.1);--border:rgba(255,255,255,.1);--off:rgba(255,255,255,.14);
+  --a1:#7c5cff;--a2:#5b6cff;--a3:#c084fc;--gold:#f5c76b;
+  --danger:#ff6b8a;--ok:#4ade80;--warn:#fbbf24;
+  --sheet:#12172e;--bar:rgba(16,21,42,.86);--shadow:0 18px 44px rgba(0,0,0,.45);
+  --blob1:rgba(124,92,255,.40);--blob2:rgba(56,189,248,.22);--blob3:rgba(236,72,153,.22);
+  --grad:linear-gradient(135deg,var(--a3),var(--a2) 60%,#4338ca);
+  --ease:cubic-bezier(.22,1,.36,1);
+}
+html[data-theme=light]{
+  --bg:#f2f0fc;--text:#191b33;--dim:#666c92;--faint:#9aa0c0;
+  --glass:rgba(255,255,255,.72);--glass-2:rgba(255,255,255,.96);--border:rgba(91,108,255,.16);--off:rgba(100,108,146,.25);
+  --sheet:#ffffff;--bar:rgba(255,255,255,.9);--shadow:0 14px 34px rgba(76,66,160,.16);
+  --blob1:rgba(124,92,255,.26);--blob2:rgba(56,189,248,.24);--blob3:rgba(244,114,182,.24);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{position:fixed;inset:0;width:100%;overflow:hidden;background:var(--bg);color:var(--text);
+  font-family:'Hind Siliguri','Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-font-smoothing:antialiased;transition:background .4s}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+input,textarea{font:inherit;color:inherit}
+svg{display:block}
+.tc{text-align:center}
+.wall{position:fixed;inset:0;z-index:0}
+html[data-theme=light] body.hasw .wall::after{background:rgba(255,255,255,.4)}
+body.hasw .wall::after{content:'';position:absolute;inset:0;background:rgba(5,7,18,.55)}
+body.hasw .aurora{display:none}
+.aurora{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.aurora i{position:absolute;width:80vmax;height:80vmax;border-radius:50%;will-change:transform}
+.aurora i:nth-child(1){left:-30vmax;top:-35vmax;background:radial-gradient(circle,var(--blob1),transparent 62%);animation:fl1 22s ease-in-out infinite alternate}
+.aurora i:nth-child(2){right:-35vmax;top:15vh;background:radial-gradient(circle,var(--blob2),transparent 62%);animation:fl2 26s ease-in-out infinite alternate}
+.aurora i:nth-child(3){left:-20vmax;bottom:-40vmax;background:radial-gradient(circle,var(--blob3),transparent 62%);animation:fl3 30s ease-in-out infinite alternate}
+@keyframes fl1{to{transform:translate3d(18vmax,12vmax,0) scale(1.15)}}
+@keyframes fl2{to{transform:translate3d(-16vmax,-10vmax,0) scale(1.2)}}
+@keyframes fl3{to{transform:translate3d(14vmax,-14vmax,0) scale(1.1)}}
+#app{position:fixed;inset:0;z-index:1}
+
+/* ---------- screens ---------- */
+.screen{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding:calc(env(safe-area-inset-top) + 22px) 20px calc(env(safe-area-inset-bottom) + 26px)}
+.screen.on{display:flex;flex-direction:column;animation:scr .4s var(--ease)}
+@keyframes scr{from{opacity:0;transform:translate3d(0,14px,0) scale(.985)}to{opacity:1;transform:none}}
+.center{margin:auto;width:100%;max-width:400px}
+h1.big{font-size:30px;margin:6px 0 4px;font-weight:700;letter-spacing:-.3px}
+h2.mid{font-size:22px;margin:6px 0 4px;font-weight:700}
+.sub{color:var(--dim);font-size:14px;margin:0 0 22px;line-height:1.5}
+.orb{width:84px;height:84px;margin:0 auto 14px;border-radius:28px;display:grid;place-items:center;color:#fff;background:var(--grad);
+  box-shadow:0 12px 36px rgba(124,92,255,.5);animation:breath 3.6s ease-in-out infinite}
+@keyframes breath{0%,100%{box-shadow:0 12px 36px rgba(124,92,255,.45);transform:scale(1)}50%{box-shadow:0 14px 58px rgba(124,92,255,.8);transform:scale(1.045)}}
+.clock{font-family:'Poppins','Hind Siliguri',sans-serif;font-size:56px;font-weight:300;letter-spacing:1px;line-height:1.05;text-align:center}
+.date{text-align:center;color:var(--dim);font-size:14px;margin:4px 0 22px}
+
+/* ---------- inputs / buttons / cards ---------- */
+.inp{width:100%;background:var(--glass);border:1px solid var(--border);border-radius:16px;padding:15px 16px;font-size:16px;margin-bottom:12px;outline:none;transition:border-color .2s,box-shadow .2s}
+.inp:focus{border-color:var(--a1);box-shadow:0 0 0 4px rgba(124,92,255,.2)}
+.inp.pin{text-align:center;letter-spacing:10px;font-size:20px;font-family:'Poppins',sans-serif}
+.inp.pin::placeholder{letter-spacing:0;font-size:15px;font-family:'Hind Siliguri',sans-serif}
+textarea.inp{min-height:240px;resize:none;line-height:1.65}
+.card{background:var(--glass);border:1px solid var(--border);border-radius:24px;padding:22px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:var(--shadow)}
+.card.pad{padding:16px;margin-bottom:10px;border-radius:20px;box-shadow:none}
+.lbl{font-size:12px;color:var(--dim);font-weight:600;margin:0 0 8px}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 18px;border-radius:16px;font-weight:700;font-size:15px;transition:transform .15s var(--ease),filter .2s}
+.btn:active{transform:scale(.97)}
+.btn.primary{color:#fff;background:var(--grad);box-shadow:0 10px 26px rgba(124,92,255,.42)}
+.btn.primary::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.32) 50%,transparent 65%);transform:translateX(-130%);animation:shine 5s ease-in-out infinite}
+@keyframes shine{0%,60%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
+.btn.ghost{background:var(--glass);border:1px solid var(--border)}
+.btn.danger{color:#fff;background:linear-gradient(135deg,#ff7a95,#e11d48);box-shadow:0 10px 24px rgba(225,29,72,.35)}
+.btn.sm{width:auto;padding:9px 14px;font-size:13px;border-radius:12px}
+.btn+.btn{margin-top:10px}
+.two{display:flex;gap:10px;margin-top:12px}.two .btn{flex:1;padding:12px 10px;font-size:13.5px;margin-top:0}
+.iconbtn{width:42px;height:42px;flex:none;border-radius:14px;display:grid;place-items:center;background:var(--glass);border:1px solid var(--border);transition:transform .15s var(--ease),background .15s}
+.iconbtn:active{transform:scale(.9)}
+.linkbtn{display:inline-flex;align-items:center;gap:8px;color:var(--a3);font-size:13.5px;font-weight:600;padding:8px 12px}
+
+/* ---------- login ---------- */
+.dots{display:flex;justify-content:center;gap:15px;margin:6px 0 10px;min-height:18px}
+.dots i{width:14px;height:14px;border-radius:50%;border:1.6px solid var(--a1);transition:transform .25s var(--ease),background .2s,box-shadow .2s}
+.dots i.f{background:var(--grad);border-color:transparent;box-shadow:0 0 14px var(--a1);transform:scale(1.18)}
+.dots.shake,.pat.err{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(5px)}}
+.warn{min-height:18px;text-align:center;font-size:12.5px;font-weight:600;color:var(--danger);margin:0 0 12px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:290px;margin:0 auto}
+.key{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--glass);border:1px solid var(--border);font-size:26px;font-weight:500;
+  font-family:'Poppins',sans-serif;transition:transform .12s var(--ease),background .2s;user-select:none;-webkit-user-select:none}
+.key:active{transform:scale(.88);background:rgba(124,92,255,.35)}
+.key.fn{background:transparent;border-color:transparent;color:var(--a3)}
+.locked .key,.locked .pat{opacity:.35;pointer-events:none}
+.links{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-top:14px}
+.pat{position:relative;width:min(290px,78vw);aspect-ratio:1;margin:8px auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.pl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pl polyline{fill:none;stroke:var(--a3);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.pd{position:absolute;width:30%;aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-items:center}
+.pd b{width:14px;height:14px;border-radius:50%;background:var(--faint);transition:all .25s var(--ease)}
+.pd::before{content:'';position:absolute;inset:18%;border-radius:50%;border:1.5px solid var(--a3);opacity:0;transform:scale(.6);transition:all .3s var(--ease)}
+.pd.on b{width:22px;height:22px;background:var(--grad);box-shadow:0 0 18px var(--a1)}
+.pd.on::before{opacity:.6;transform:scale(1)}
+.pat.err .pd.on b{background:var(--danger);box-shadow:0 0 18px var(--danger)}
+.pat.err polyline{stroke:var(--danger)}
+.pat.ok polyline{stroke:var(--ok)}
+.pat.ok .pd.on b{background:var(--ok);box-shadow:0 0 18px var(--ok)}
+
+/* ---------- home ---------- */
+#s-home{overflow:hidden;padding-bottom:0}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hd h1{margin:0;font-size:28px;font-weight:700;letter-spacing:-.3px}
+.hbtns{display:flex;gap:8px}
+.panels{position:relative;flex:1;min-height:0}
+.panel{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none;padding:2px 0 calc(env(safe-area-inset-bottom) + 108px)}
+.panel.on{display:block;animation:pnl .38s var(--ease)}
+@keyframes pnl{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+.tabbar{position:absolute;left:14px;right:14px;bottom:calc(env(safe-area-inset-bottom) + 14px);display:flex;padding:6px;border-radius:24px;z-index:5;
+  background:var(--bar);border:1px solid var(--border);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:var(--shadow)}
+.tind{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/5);border-radius:18px;background:var(--grad);box-shadow:0 8px 22px rgba(124,92,255,.45);transition:transform .45s var(--ease)}
+.tab{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0 7px;font-size:10.5px;font-weight:600;color:var(--dim);transition:color .25s}
+.tab.on{color:#fff}
+.tab .bd{position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--danger);box-shadow:0 0 0 2px var(--sheet)}
+
+.stats{display:flex;gap:10px;margin-bottom:14px}
+.stat{flex:1;padding:14px;border-radius:20px;text-align:center;background:var(--glass);border:1px solid var(--border)}
+.stat b{display:block;font-family:'Poppins','Hind Siliguri',sans-serif;font-size:24px;font-weight:700;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:11.5px;color:var(--dim)}
+.search{display:flex;align-items:center;gap:10px;padding:0 14px;margin:0 0 12px;border-radius:16px;background:var(--glass);border:1px solid var(--border);color:var(--dim)}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;padding:13px 0;font-size:14.5px;color:var(--text)}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px 0;padding-bottom:2px}
+.chip{flex:none;padding:8px 14px;border-radius:14px;font-size:12.5px;font-weight:600;color:var(--dim);background:var(--glass);border:1px solid var(--border);transition:all .25s}
+.chip.on{color:#fff;background:var(--grad);border-color:transparent}
+.note{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;font-size:12.5px;line-height:1.55;margin-bottom:12px;color:var(--warn);background:rgba(251,191,36,.09);border:1px solid rgba(251,191,36,.25)}
+.note>svg{flex:none;margin-top:1px}
+.note.ok{color:var(--ok);background:rgba(74,222,128,.09);border-color:rgba(74,222,128,.28)}
+.note.bad{color:var(--danger);background:rgba(255,107,138,.09);border-color:rgba(255,107,138,.3)}
+
+.row{display:flex;align-items:center;gap:13px;padding:13px 14px;margin-bottom:10px;border-radius:20px;background:var(--glass);border:1px solid var(--border);
+  animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*45ms);transition:transform .18s var(--ease),background .2s}
+.still .row{animation:none}
+.row.click{cursor:pointer}.row.click:active{transform:scale(.975);background:var(--glass-2)}
+@keyframes rise{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}
+.ib,.thumb{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;overflow:hidden;color:var(--a3);
+  background:linear-gradient(145deg,rgba(124,92,255,.26),rgba(91,108,255,.07));border:1px solid rgba(124,92,255,.26)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.appic{width:44px;height:44px;flex:none;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px;font-family:'Poppins',sans-serif;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.grow{flex:1;min-width:0}
+.nm{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb{font-size:12px;color:var(--dim);margin-top:2px;transition:color .3s}
+.chev{color:var(--faint);flex:none}
+.bdg{background:var(--danger);color:#fff;border-radius:10px;font-size:11px;font-weight:700;padding:2px 8px}
+.gt{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.6px;margin:22px 4px 10px}
+.gt:first-child{margin-top:4px}
+.npv{font-size:12.5px;color:var(--dim);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.5}
+
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{display:none}
+.sw span{position:absolute;inset:0;border-radius:28px;background:var(--off);transition:background .25s;cursor:pointer}
+.sw span::before{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);transition:transform .3s var(--ease)}
+.sw input:checked+span{background:var(--grad)}
+.sw input:checked+span::before{transform:translateX(20px)}
+.seg{display:flex;background:var(--glass);border:1px solid var(--border);border-radius:14px;padding:3px;gap:2px;flex:none}
+.seg button{padding:7px 11px;border-radius:11px;font-size:12.5px;font-weight:600;color:var(--dim);transition:background .25s,color .25s}
+.seg button.on{background:var(--grad);color:#fff}
+.wps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.wp{aspect-ratio:1;border-radius:16px;border:2px solid transparent;transition:transform .2s var(--ease),border-color .2s}
+.wp.on{border-color:var(--a3);box-shadow:0 0 0 3px rgba(192,132,252,.25);transform:scale(.93)}
+
+.empty{text-align:center;padding:46px 20px;color:var(--dim)}
+.eico{width:68px;height:68px;margin:0 auto 14px;border-radius:24px;display:grid;place-items:center;color:var(--a3);background:var(--glass);border:1px solid var(--border);animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-6px)}}
+.empty b{display:block;color:var(--text);font-size:15px;margin-bottom:4px}
+.empty p{margin:0;font-size:12.5px}
+
+/* ---------- sub screens ---------- */
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.sh h2{margin:0;font-size:22px;flex:1;font-weight:700}
+.pv{width:100%;max-height:62vh;object-fit:contain;border-radius:20px;background:#000;box-shadow:var(--shadow)}
+.pvdoc{text-align:center;padding:36px 18px;border-radius:22px;background:var(--glass);border:1px solid var(--border)}
+pre.txt{text-align:left;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto;font-size:13px;margin:12px 0 0}
+.pvinfo{text-align:center;color:var(--dim);font-size:13px;margin:12px 0 4px}
+
+/* ---------- sheet / toast ---------- */
+#ov{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;visibility:hidden;background:rgba(3,5,14,0);transition:background .3s,visibility .3s}
+#ov.on{visibility:visible;background:rgba(3,5,14,.55)}
+#sheet{width:100%;max-width:480px;padding:12px 22px calc(env(safe-area-inset-bottom) + 22px);border-radius:28px 28px 0 0;background:var(--sheet);border:1px solid var(--border);
+  box-shadow:0 -20px 60px rgba(0,0,0,.4);transform:translateY(105%);transition:transform .45s var(--ease)}
+#ov.on #sheet{transform:none}
+.grab{width:42px;height:4px;border-radius:4px;background:var(--faint);margin:0 auto 16px;opacity:.6}
+#sheet h3{margin:0 0 10px;font-size:19px}
+.sbody{font-size:14px;line-height:1.65;color:var(--dim)}
+.sbody p{margin:0 0 6px}.sbody ol{padding-left:20px;margin:10px 0}.sbody li{margin-bottom:6px}
+.sacts{display:flex;gap:10px;margin-top:18px}.sacts .btn{margin-top:0}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 104px);transform:translate(-50%,20px);z-index:60;max-width:88vw;padding:12px 18px;border-radius:16px;
+  font-size:13.5px;font-weight:600;background:var(--sheet);border:1px solid var(--border);box-shadow:var(--shadow);opacity:0;pointer-events:none;text-align:center;transition:opacity .3s,transform .45s var(--ease)}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast.err{color:var(--danger);border-color:rgba(255,107,138,.45)}
+#toast.ok{color:var(--ok);border-color:rgba(74,222,128,.45)}
+
+
+/* ---------- AI chat ---------- */
+#p-ai{overflow:hidden;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+#p-ai.on{display:flex;flex-direction:column}
+body.kb #p-ai{padding-bottom:8px}body.kb .tabbar{display:none}
+.aihd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.msgs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 2px 10px;display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;align-items:flex-end;max-width:90%;animation:rise .35s var(--ease) both}
+.msg.u{align-self:flex-end}.msg.a{align-self:flex-start}
+.bub{padding:11px 14px;border-radius:20px;font-size:14.5px;line-height:1.65;word-break:break-word;border:1px solid var(--border);min-width:0}
+.msg.u .bub{background:var(--grad);color:#fff;border-color:transparent;border-bottom-right-radius:6px}
+.msg.a .bub{background:var(--glass);border-bottom-left-radius:6px}
+.msg.err .bub{color:var(--danger);border-color:rgba(255,107,138,.4)}
+.bub pre{background:rgba(0,0,0,.35);color:#e8eaff;padding:10px;border-radius:12px;overflow:auto;font-size:12.5px;margin:6px 0;white-space:pre-wrap}
+.bub code{background:rgba(124,92,255,.22);padding:1px 6px;border-radius:6px;font-size:13px}
+.cpb{flex:none;color:var(--faint);padding:8px 6px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--a3);display:inline-block;margin:0 2px;animation:tdot 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes tdot{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+.composer{display:flex;gap:10px;align-items:flex-end;padding-top:8px}
+.composer textarea.inp{flex:1;min-height:48px;max-height:120px;margin:0;border-radius:20px;padding:13px 16px;line-height:1.4}
+.send{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;color:#fff;background:var(--grad);box-shadow:0 8px 20px rgba(124,92,255,.4);transition:transform .15s var(--ease)}
+.send:active{transform:scale(.9)}
+.sug{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;margin-bottom:8px;border-radius:18px;background:var(--glass);border:1px solid var(--border);font-size:14px;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+.sug svg{color:var(--a3);flex:none}
+.aihero{text-align:center;padding:18px 10px 14px}
+.aihero .orb{width:64px;height:64px;border-radius:22px}
+@media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+
+/* ---------- 3D emoji ---------- */
+.e3{display:inline-block;vertical-align:middle;flex:none;animation:bob 4.4s ease-in-out infinite;filter:drop-shadow(0 7px 7px rgba(0,0,0,.3))}
+.e3.sm{animation:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.e3 svg{display:block;overflow:visible;will-change:transform}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.orb3{position:relative;width:112px;height:112px;margin:0 auto 10px;display:grid;place-items:center}
+.orb3::before{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(124,92,255,.5),rgba(124,92,255,0) 68%);animation:glow 3.6s ease-in-out infinite}
+@keyframes glow{50%{transform:scale(1.14);opacity:.7}}
+.orb3 .e3{position:relative}
+.eico3{margin:0 auto 8px;display:grid;place-items:center}
+.se{height:40px;display:grid;place-items:center;margin-bottom:4px}
+.ib.e{background:none;border:none}
+.hg{display:flex;align-items:center;gap:8px;margin:2px 0 12px;min-height:28px;background:none;color:inherit;-webkit-background-clip:border-box;background-clip:border-box}
+.hgt{font-size:13.5px;font-weight:600;background:linear-gradient(90deg,var(--gold),var(--a3));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* ---------- camera ---------- */
+#s-cam{padding:0;background:#000;overflow:hidden}
+.camwrap{position:absolute;inset:0}
+#camV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.camtop{position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:2}
+.camtop .iconbtn{background:rgba(0,0,0,.45);border-color:rgba(255,255,255,.2);color:#fff}
+.camtimer{background:rgba(255,59,92,.92);color:#fff;border-radius:12px;padding:6px 12px;font-weight:700;font-family:'Poppins','Hind Siliguri',sans-serif}
+.cambot{position:absolute;left:0;right:0;bottom:0;padding:26px 20px calc(env(safe-area-inset-bottom) + 20px);background:linear-gradient(transparent,rgba(0,0,0,.78));z-index:2;text-align:center;color:#fff}
+.camseg{display:inline-flex;background:rgba(255,255,255,.16);border-radius:14px;padding:3px;margin-bottom:14px}
+.camseg button{padding:7px 20px;border-radius:11px;font-size:13px;font-weight:700;color:#e2e5f7;transition:all .25s}
+.camseg button.on{background:#fff;color:#111}
+.camrow{display:flex;align-items:center;justify-content:space-between}
+.camcount{width:56px;font-size:12px;font-weight:700;line-height:1.3}
+.shutter{width:78px;height:78px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;transition:transform .12s}
+.shutter:active{transform:scale(.92)}
+.shutter i{width:58px;height:58px;border-radius:50%;background:#fff;transition:all .25s var(--ease)}
+.shutter.rec i{background:#ff3b5c;border-radius:12px;transform:scale(.55)}
+.camnote{font-size:11.5px;color:#cdd1ea;margin-top:12px}
+.cammsg{position:absolute;left:24px;right:24px;top:50%;transform:translateY(-50%);z-index:2;padding:18px;border-radius:20px;background:rgba(18,23,46,.92);color:#fff;text-align:center;font-size:14px;line-height:1.6}
+.cammsg .btn{margin-top:12px}
+.camflash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+.camflash.go{animation:flash .32s}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+
+/* ---------- voice ---------- */
+#vWave{width:100%;max-width:320px;height:90px;display:block;margin:6px auto}
+.vtime{font-family:'Poppins','Hind Siliguri',sans-serif;font-size:44px;font-weight:300;margin:4px 0 18px;letter-spacing:1px}
+.recbtn{width:86px;height:86px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;background:var(--glass);border:3px solid var(--danger);transition:transform .15s}
+.recbtn:active{transform:scale(.92)}
+.recbtn i{width:60px;height:60px;border-radius:50%;background:var(--danger);transition:all .3s var(--ease);box-shadow:0 0 24px rgba(255,107,138,.5)}
+.recbtn.rec i{border-radius:14px;transform:scale(.55);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 38px rgba(255,107,138,.95)}}
+audio{width:100%;margin:12px 0;border-radius:14px}
+
+/* ---------- security score ---------- */
+.ringwrap{position:relative;width:200px;height:200px;margin:4px auto 18px}
+.ring{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.rbg{stroke:rgba(124,92,255,.16)}
+.rfg{stroke:var(--ok);stroke-dasharray:326.7;stroke-dashoffset:326.7;transition:stroke-dashoffset 1.2s var(--ease),stroke .4s}
+.ringin{position:absolute;inset:0;display:grid;place-items:center;text-align:center;align-content:center}
+.ringin b{font-family:'Poppins','Hind Siliguri',sans-serif;font-size:46px;font-weight:700;line-height:1}
+.ringin span{font-size:13px;font-weight:700;margin-top:4px}
+.chk .pts{font-size:12px;font-weight:700;color:var(--dim);flex:none}
+.chk .st{width:26px;height:26px;flex:none;border-radius:50%;display:grid;place-items:center}
+.chk .st.y{background:rgba(74,222,128,.18);color:var(--ok)}
+.chk .st.n{background:rgba(251,191,36,.18);color:var(--warn)}
+.scorecard .mini{position:relative;width:50px;height:50px;flex:none}
+.scorecard .mini svg{width:100%;height:100%;transform:rotate(-90deg)}
+.scorecard .mini circle{fill:none;stroke-width:5;stroke-linecap:round}
+.scorecard .mini b{position:absolute;inset:0;display:grid;place-items:center;font-family:'Poppins',sans-serif;font-size:14px}
+.scorecard .mini .rfg{stroke-dasharray:113.1;stroke-dashoffset:113.1}
+@media (prefers-reduced-motion:reduce){.e3{animation:none}}
+body.incam #toast{bottom:auto;top:calc(env(safe-area-inset-top) + 72px)}
+/* ---------- smart layer ---------- */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.qa{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px 10px;border-radius:18px;background:var(--glass);border:1px solid var(--border);font-size:11.5px;font-weight:600;transition:transform .15s var(--ease),background .2s}
+.qa:active{transform:scale(.93);background:var(--glass-2)}
+.sg{position:relative;display:flex;align-items:center;gap:12px;padding:12px 38px 12px 14px;border-radius:20px;margin-bottom:10px;background:linear-gradient(135deg,rgba(124,92,255,.18),rgba(91,108,255,.06));border:1px solid rgba(124,92,255,.32);animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*80ms)}
+.sg .nm{font-size:14px;white-space:normal;line-height:1.35}
+.sg .sb{line-height:1.4}
+.sg .x{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--faint)}
+.chip svg{display:inline-block;vertical-align:-2px}
+.gh{font-size:12px;font-weight:700;color:var(--dim);margin:14px 4px 8px}
+.tags{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.tags span{font-size:11px;padding:2px 8px;border-radius:10px;background:rgba(124,92,255,.18);color:var(--a3);font-weight:600}
+.cmdhd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.cmdchips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.cmdchips button{padding:8px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--border);font-size:12.5px;font-weight:600;color:var(--text)}
+#cmdRes{margin-top:10px;max-height:34vh;overflow-y:auto}
+#cmdRes .row{margin-bottom:8px;animation:none}
+.chartbars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:12px 0 4px}
+.cb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:100%}
+.cb i{display:block;width:100%;height:4px;border-radius:10px 10px 4px 4px;background:var(--grad);transition:height 1s var(--ease)}
+.cb span{font-size:10.5px;color:var(--dim)}
+.cb b{font-size:11px;font-weight:700}
+.hbar{height:10px;border-radius:6px;background:rgba(124,92,255,.15);overflow:hidden;margin-top:6px}
+.hbar i{display:block;height:100%;width:0;background:var(--grad);border-radius:6px;transition:width 1.1s var(--ease)}
+.insrow{margin-bottom:14px}.insrow:last-child{margin-bottom:0}
+.insrow .top{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600}
+.insrow .top .grow{display:flex;justify-content:space-between;gap:8px}
+.insrow small{color:var(--dim);font-weight:500}
+
+/* ---------- neon ---------- */
+body.neon{--a1:#00f0ff;--a2:#00b8ff;--a3:#ff2bd6;--grad:linear-gradient(135deg,#ff2bd6,#00f0ff);--border:rgba(0,240,255,.38);--blob1:rgba(255,43,214,.3);--blob2:rgba(0,240,255,.24);--blob3:rgba(124,92,255,.28)}
+body.neon .row,body.neon .card,body.neon .stat,body.neon .key,body.neon .search,body.neon .tabbar,body.neon .iconbtn,body.neon .chip{box-shadow:0 0 0 1px rgba(0,240,255,.12),0 0 18px rgba(0,240,255,.16)}
+body.neon h1,body.neon h2,body.neon .clock{text-shadow:0 0 10px rgba(0,240,255,.7),0 0 26px rgba(255,43,214,.4)}
+body.neon .btn.primary,body.neon .tind,body.neon .orb{box-shadow:0 0 22px rgba(255,43,214,.55),0 0 34px rgba(0,240,255,.35)}
+body.neon .dots i.f,body.neon .pd.on b{box-shadow:0 0 16px #00f0ff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg id="e3defs" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs>
+<linearGradient id="eg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffeaa6"/><stop offset=".55" stop-color="#ffc23c"/><stop offset="1" stop-color="#e48700"/></linearGradient>
+<linearGradient id="eg-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#d6dbef"/><stop offset="1" stop-color="#8e97ba"/></linearGradient>
+<linearGradient id="eg-violet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6bcff"/><stop offset=".55" stop-color="#7c5cff"/><stop offset="1" stop-color="#4328c9"/></linearGradient>
+<linearGradient id="eg-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a3e2ff"/><stop offset=".55" stop-color="#3b8dff"/><stop offset="1" stop-color="#1b45c9"/></linearGradient>
+<linearGradient id="eg-dark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6490"/><stop offset="1" stop-color="#222745"/></linearGradient>
+<linearGradient id="eg-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3bb"/><stop offset="1" stop-color="#1fb868"/></linearGradient>
+<linearGradient id="eg-pink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb0d3"/><stop offset="1" stop-color="#ff3d8b"/></linearGradient>
+<linearGradient id="eg-paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e1d2"/></linearGradient>
+<radialGradient id="eg-sun" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff7b8"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#f29b00"/></radialGradient>
+<radialGradient id="eg-lens" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#86b0ff"/><stop offset=".5" stop-color="#2a3fa8"/><stop offset="1" stop-color="#0b1140"/></radialGradient>
+<linearGradient id="eg-gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="eg-blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+
+<symbol id="e-lock" viewBox="0 0 64 64">
+<ellipse cx="32" cy="60.5" rx="18" ry="3" fill="#000" opacity=".3" filter="url(#eg-blur)"/>
+<path d="M20 31V22a12 12 0 0 1 24 0v9" fill="none" stroke="#5e688f" stroke-width="8.5" stroke-linecap="round"/>
+<path d="M20 31V22a12 12 0 0 1 24 0v9" fill="none" stroke="url(#eg-silver)" stroke-width="5.6" stroke-linecap="round"/>
+<rect x="9" y="28" width="46" height="31" rx="11" fill="url(#eg-gold)"/>
+<rect x="9" y="28" width="46" height="31" rx="11" fill="none" stroke="#b86e00" stroke-opacity=".45"/>
+<path d="M15 37c0-5 3-8 8-8h19c-11 1-20 4-27 13z" fill="url(#eg-gloss)" opacity=".85"/>
+<circle cx="32" cy="42" r="5.2" fill="#7a4800"/><rect x="29.8" y="43" width="4.4" height="10" rx="2.2" fill="#7a4800"/>
+</symbol>
+
+<symbol id="e-camera" viewBox="0 0 64 64">
+<ellipse cx="32" cy="60.5" rx="23" ry="3" fill="#000" opacity=".3" filter="url(#eg-blur)"/>
+<path d="M20 17l3.5-6h17l3.5 6z" fill="url(#eg-dark)"/>
+<rect x="5" y="16" width="54" height="40" rx="10" fill="url(#eg-dark)"/>
+<path d="M9 28c0-7 3-10 9-10h28c-16 1-28 5-37 14z" fill="url(#eg-gloss)" opacity=".35"/>
+<circle cx="32" cy="36" r="16" fill="url(#eg-silver)"/>
+<circle cx="32" cy="36" r="12" fill="url(#eg-lens)"/>
+<circle cx="27.4" cy="31.4" r="3.8" fill="#fff" opacity=".9"/><circle cx="37" cy="40.5" r="1.7" fill="#fff" opacity=".55"/>
+<rect x="46" y="21" width="7" height="4.5" rx="2.2" fill="#ff7a8c"/>
+</symbol>
+
+<symbol id="e-mic" viewBox="0 0 64 64">
+<ellipse cx="32" cy="61" rx="15" ry="2.6" fill="#000" opacity=".3" filter="url(#eg-blur)"/>
+<rect x="21" y="4" width="22" height="34" rx="11" fill="url(#eg-violet)"/>
+<path d="M21 15h22M21 21.5h22M21 28h22" stroke="#fff" stroke-opacity=".32" stroke-width="1.7"/>
+<rect x="25" y="8" width="5.5" height="24" rx="2.7" fill="#fff" opacity=".38"/>
+<path d="M12 29a20 20 0 0 0 40 0" fill="none" stroke="url(#eg-silver)" stroke-width="4.6" stroke-linecap="round"/>
+<rect x="29.3" y="49" width="5.4" height="8" fill="url(#eg-silver)"/>
+<rect x="18" y="56" width="28" height="5" rx="2.5" fill="url(#eg-silver)"/>
+</symbol>
+
+<symbol id="e-shield" viewBox="0 0 64 64">
+<ellipse cx="32" cy="61" rx="16" ry="2.6" fill="#000" opacity=".3" filter="url(#eg-blur)"/>
+<path d="M32 3l23 8.5V30c0 16-10 26-23 31C19 56 9 46 9 30V11.5z" fill="url(#eg-silver)"/>
+<path d="M32 8l18 6.7V30c0 12.500-7.600 20.700-18 25.500C21.600 50.700 14 42.500 14 30V14.700z" fill="url(#eg-blue)"/>
+<path d="M32 8l18 6.7V21C39 21 24 25 14 31V14.700z" fill="url(#eg-gloss)" opacity=".55"/>
+<path d="M23 32l6.800 6.800L42 25" fill="none" stroke="#fff" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+
+<symbol id="e-key" viewBox="0 0 64 64">
+<ellipse cx="32" cy="60.5" rx="21" ry="2.8" fill="#000" opacity=".28" filter="url(#eg-blur)"/>
+<g transform="rotate(-38 32 32)">
+<path fill-rule="evenodd" d="M17 17a15 15 0 1 0 0.01 0zm0 8.500a6.500 6.500 0 1 1-0.01 0z" fill="url(#eg-gold)" transform="translate(0 0)"/>
+<rect x="30" y="27.500" width="31" height="9" rx="4" fill="url(#eg-gold)"/>
+<rect x="46" y="35" width="6" height="9" rx="2" fill="url(#eg-gold)"/><rect x="55" y="35" width="5.500" height="7" rx="2" fill="url(#eg-gold)"/>
+<path d="M9 18c3-5 9-7 15-5-6 0-11 3-13 7z" fill="#fff" opacity=".55"/>
+</g>
+</symbol>
+
+<symbol id="e-photo" viewBox="0 0 64 64">
+<ellipse cx="32" cy="60.5" rx="23" ry="3" fill="#000" opacity=".28" filter="url(#eg-blur)"/>
+<rect x="5" y="7" width="54" height="48" rx="9" fill="url(#eg-silver)"/>
+<rect x="10.500" y="12.500" width="43" height="37" rx="5" fill="url(#eg-blue)"/>
+<circle cx="42" cy="23" r="5.500" fill="url(#eg-sun)"/>
+<path d="M10.500 49.500l13-17.500 9.500 11.500 7-8.500 13.500 14.500z" fill="url(#eg-green)"/>
+<path d="M10.500 24c8-6 20-9 43-9v-.5a5 5 0 0 0-5-5.500h-33a5 5 0 0 0-5 5z" fill="url(#eg-gloss)" opacity=".4"/>
+</symbol>
+
+<symbol id="e-note" viewBox="0 0 64 64">
+<ellipse cx="32" cy="60.5" rx="20" ry="2.8" fill="#000" opacity=".28" filter="url(#eg-blur)"/>
+<rect x="9" y="4" width="42" height="53" rx="9" fill="url(#eg-paper)"/>
+<path d="M17 19h26M17 28h26M17 37h17" stroke="#b9b3cc" stroke-width="3.2" stroke-linecap="round"/>
+<g transform="rotate(32 46 38)"><rect x="41.500" y="14" width="9" height="30" rx="2.400" fill="url(#eg-gold)"/><path d="M41.500 44h9l-4.500 9z" fill="#f6cfa4"/><path d="M44.200 49.500h3.600L46 53z" fill="#555"/><rect x="41.500" y="14" width="9" height="6" rx="2.400" fill="#ff7a8c"/></g>
+</symbol>
+
+<symbol id="e-sparkle" viewBox="0 0 64 64">
+<path d="M26 5l5.500 16.500L48 27l-16.500 5.500L26 49l-5.500-16.500L4 27l16.500-5.500z" fill="url(#eg-gold)"/>
+<path d="M26 5l5.500 16.500L26 27z" fill="#fff" opacity=".45"/>
+<path d="M49 37l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="url(#eg-pink)"/>
+<path d="M51 5l2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2z" fill="url(#eg-blue)"/>
+</symbol>
+
+<symbol id="e-bolt" viewBox="0 0 64 64">
+<ellipse cx="32" cy="61" rx="14" ry="2.4" fill="#000" opacity=".25" filter="url(#eg-blur)"/>
+<path d="M37 3L11 36h16l-4.500 25L53 25H36.500z" fill="url(#eg-gold)"/>
+<path d="M37 3L11 36h9.500L40 10z" fill="#fff" opacity=".5"/>
+</symbol>
+
+<symbol id="e-face" viewBox="0 0 64 64">
+<ellipse cx="32" cy="61" rx="17" ry="2.6" fill="#000" opacity=".28" filter="url(#eg-blur)"/>
+<circle cx="32" cy="31" r="27" fill="url(#eg-sun)"/>
+<ellipse cx="22" cy="14" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-28 22 14)"/>
+<rect x="9" y="22" width="22" height="15" rx="7" fill="#1f2340"/><rect x="33" y="22" width="22" height="15" rx="7" fill="#1f2340"/>
+<path d="M30 27h4" stroke="#1f2340" stroke-width="3.5" stroke-linecap="round"/>
+<path d="M13 26l6-1.500M37 26l6-1.500" stroke="#fff" stroke-opacity=".55" stroke-width="2.200" stroke-linecap="round"/>
+<path d="M20 45c4.500 6.500 19.500 6.500 24 0" fill="none" stroke="#8a4a00" stroke-width="3.600" stroke-linecap="round"/>
+</symbol>
+</defs></svg>
+<div class="wall" id="wall"></div>
+<div class="aurora"><i></i><i></i><i></i></div>
+
+<div id="app">
+
+<!-- SETUP -->
+<section class="screen" id="s-setup"><div class="center">
+  <div class="orb3"><span data-e="shield" data-s="96"></span></div>
+  <h1 class="big tc">স্বাগতম</h1>
+  <p class="sub tc">নাম ও একটি PIN দিয়ে শুরু করো</p>
+  <div class="card">
+    <input class="inp" id="suName" maxlength="24" placeholder="তোমার নাম (ঐচ্ছিক)" autocomplete="off">
+    <input class="inp pin" id="suPin" type="password" inputmode="numeric" maxlength="8" placeholder="PIN (৪–৮ ডিজিট)">
+    <input class="inp pin" id="suPin2" type="password" inputmode="numeric" maxlength="8" placeholder="আবার PIN দাও">
+    <button class="btn primary" onclick="doSetup()">শুরু করো</button>
+  </div>
+</div></section>
+
+<!-- LOGIN -->
+<section class="screen" id="s-login"><div class="center">
+  <div class="clock" id="clockT">--:--</div>
+  <div class="date" id="clockD"></div>
+  <div class="orb3"><span data-e="lock" data-s="92"></span></div>
+  <h2 class="mid tc" id="loginTitle">স্বাগতম</h2>
+  <p class="sub tc" id="loginSub" style="margin-bottom:12px">আনলক করতে PIN দাও</p>
+  <div id="pinBlock">
+    <div class="dots" id="dots"></div>
+    <div class="warn"></div>
+    <div class="keypad" id="keypad"></div>
+  </div>
+  <div id="patBlock" hidden>
+    <div class="pat" id="patPad"></div>
+    <div class="warn"></div>
+  </div>
+  <div class="links">
+    <button class="linkbtn" id="swMethod" onclick="swapMethod()" hidden></button>
+    <button class="linkbtn" onclick="toast('ব্রাউজার ডেমোতে ফিঙ্গারপ্রিন্ট নেই — আসল অ্যাপে কাজ করবে')"><span data-i="finger" data-s="18"></span> ফিঙ্গারপ্রিন্ট</button>
+  </div>
+</div></section>
+
+<!-- HOME -->
+<section class="screen" id="s-home">
+  <div class="hd"><h1 id="hTitle"></h1>
+    <div class="hbtns">
+      <button class="iconbtn" onclick="openCmd()"><span data-e="sparkle" data-s="26"></span></button>
+      <button class="iconbtn" id="thBtn" onclick="quickTheme()"></button>
+      <button class="iconbtn" onclick="lockNow()"><span data-i="lock" data-s="19"></span></button>
+    </div>
+  </div>
+  <div class="hg" id="hGreet"></div>
+  <div class="panels">
+    <div class="panel" id="p-applock">
+      <div class="quick">
+        <button class="qa" onclick="openCam()"><span data-e="camera" data-s="40"></span>ক্যামেরা</button>
+        <button class="qa" onclick="openVoice()"><span data-e="mic" data-s="40"></span>ভয়েস</button>
+        <button class="qa" onclick="openNote(null)"><span data-e="note" data-s="40"></span>নোট</button>
+        <button class="qa" onclick="$('#fileIn').click()"><span data-e="photo" data-s="40"></span>ফাইল</button>
+      </div>
+      <div id="sgBox"></div>
+      <div id="scoreCard"></div>
+      <div class="stats">
+        <div class="stat"><div class="se" data-e="lock" data-s="36"></div><b id="aCount" data-v="0">০</b><span>লক করা অ্যাপ</span></div>
+        <div class="stat"><div class="se" data-e="bolt" data-s="36"></div><b id="aTotal">০</b><span>মোট অ্যাপ</span></div>
+      </div>
+      <div id="aPerm"></div>
+      <label class="search"><span data-i="search" data-s="18"></span><input id="aSearch" placeholder="অ্যাপ খুঁজো…" oninput="dApps()"></label>
+      <div id="aList"></div>
+    </div>
+    <div class="panel" id="p-vault">
+      <div class="stats">
+        <div class="stat"><div class="se" data-e="photo" data-s="36"></div><b id="vCount" data-v="0">০</b><span>লুকানো ফাইল</span></div>
+        <div class="stat"><div class="se" data-e="shield" data-s="36"></div><b id="vSize">০ KB</b><span>মোট সাইজ</span></div>
+      </div>
+      <div class="two" style="margin-top:0"><button class="btn primary" onclick="$('#fileIn').click()"><span data-i="plus" data-s="19"></span> ফাইল লুকাও</button><button class="btn ghost" onclick="openCam()"><span data-e="camera" data-s="24"></span> সিকিউর ক্যামেরা</button></div>
+      <div class="chips" id="vChips"></div>
+      <label class="search"><span data-i="search" data-s="18"></span><input id="vSearch" placeholder="ফাইল খুঁজো…" oninput="dVault()"></label>
+      <div id="vList"></div>
+    </div>
+    <div class="panel" id="p-ai"></div>
+    <div class="panel" id="p-notes">
+      <div class="two" style="margin-top:0"><button class="btn primary" onclick="openNote(null)"><span data-i="plus" data-s="19"></span> নতুন নোট</button><button class="btn ghost" onclick="openVoice()"><span data-e="mic" data-s="24"></span> ভয়েস নোট</button></div>
+      <div style="height:12px"></div>
+      <label class="search"><span data-i="search" data-s="18"></span><input id="nSearch" placeholder="নোট খুঁজো…" oninput="dNotes()"></label>
+      <div id="nList"></div>
+    </div>
+    <div class="panel" id="p-settings"><div id="setBody"></div></div>
+  </div>
+  <nav class="tabbar">
+    <i class="tind" id="tind"></i>
+    <button class="tab" data-t="applock" onclick="tab('applock')"><span data-i="lock" data-s="21"></span><span>লক</span></button>
+    <button class="tab" data-t="vault" onclick="tab('vault')"><span data-i="image" data-s="21"></span><span>ভল্ট</span></button>
+    <button class="tab" data-t="ai" onclick="tab('ai')"><span data-i="sparkle" data-s="21"></span><span>AI</span></button>
+    <button class="tab" data-t="notes" onclick="tab('notes')"><span data-i="note" data-s="21"></span><span>নোট</span></button>
+    <button class="tab" data-t="settings" onclick="tab('settings')"><span data-i="sliders" data-s="21"></span><span>সেটিংস</span><em class="bd" id="tabBd" hidden></em></button>
+  </nav>
+</section>
+
+<!-- CHANGE PIN -->
+<section class="screen" id="s-changepin"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2>PIN পরিবর্তন</h2></div>
+  <div class="card">
+    <input class="inp pin" id="cpOld" type="password" inputmode="numeric" maxlength="8" placeholder="বর্তমান PIN">
+    <input class="inp pin" id="cpNew" type="password" inputmode="numeric" maxlength="8" placeholder="নতুন PIN">
+    <input class="inp pin" id="cpNew2" type="password" inputmode="numeric" maxlength="8" placeholder="নতুন PIN আবার">
+    <button class="btn primary" onclick="doChangePin()">আপডেট করো</button>
+  </div>
+</div></section>
+
+<!-- FAKE PIN -->
+<section class="screen" id="s-fake"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2>ফেক PIN</h2></div>
+  <div id="fkState"></div>
+  <div class="card">
+    <input class="inp pin" id="fkPin" type="password" inputmode="numeric" maxlength="8" placeholder="ফেক PIN">
+    <input class="inp pin" id="fkPin2" type="password" inputmode="numeric" maxlength="8" placeholder="আবার ফেক PIN">
+    <button class="btn primary" onclick="saveFake()">সেভ করো</button>
+    <button class="btn danger" id="fkRemove" onclick="removeFake()" hidden>ফেক PIN মুছে ফেলো</button>
+  </div>
+</div></section>
+
+<!-- PATTERN SETUP -->
+<section class="screen" id="s-patsetup"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2>প্যাটার্ন লক</h2></div>
+  <p class="sub tc" id="patMsg"></p>
+  <div class="pat" id="patSetPad"></div>
+</div></section>
+
+<!-- INTRUDER LOG -->
+<section class="screen" id="s-intr"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2>ইনট্রুডার লগ</h2>
+    <button class="btn danger sm" id="intrClear" onclick="clearIntr()">মুছো</button></div>
+  <div id="intrList"></div>
+</div></section>
+
+<!-- NOTE EDITOR -->
+<section class="screen" id="s-note"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2 id="noteHd">নতুন নোট</h2>
+    <button class="iconbtn" id="noteDel" onclick="delNote()" hidden><span data-i="trash" data-s="19"></span></button></div>
+  <input class="inp" id="ntTitle" maxlength="80" placeholder="শিরোনাম">
+  <textarea class="inp" id="ntBody" placeholder="এখানে যা খুশি লিখো…"></textarea>
+  <button class="btn primary" onclick="saveNote()"><span data-i="check" data-s="19"></span> সেভ করো</button>
+</div></section>
+
+<!-- PREVIEW -->
+<section class="screen" id="s-preview"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2 id="pvName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:18px"></h2></div>
+  <div id="pvBody"></div>
+  <div class="pvinfo" id="pvInfo"></div>
+  <div class="two"><a class="btn ghost" id="pvDl" style="text-decoration:none"></a><button class="btn danger" onclick="delItem()"></button></div>
+</div></section>
+
+<!-- SECURE CAMERA -->
+<section class="screen" id="s-cam"><div class="camwrap">
+  <video id="camV" autoplay playsinline muted></video>
+  <div class="camflash" id="camFlash"></div>
+  <div class="camtop">
+    <button class="iconbtn" onclick="closeCam()"><span data-i="back" data-s="19"></span></button>
+    <div class="camtimer" id="camTimer" hidden>০০:০০</div>
+    <button class="iconbtn" onclick="flipCam()"><span data-i="refresh" data-s="19"></span></button>
+  </div>
+  <div class="cammsg" id="camMsg" hidden></div>
+  <div class="cambot">
+    <div class="camseg"><button id="cmPhoto" class="on" onclick="camMode('photo')">ছবি</button><button id="cmVideo" onclick="camMode('video')">ভিডিও</button></div>
+    <div class="camrow"><div class="camcount" id="camCount"></div><button class="shutter" id="shutter" onclick="shutter()"><i></i></button><div style="width:56px"></div></div>
+    <div class="camnote">এখানে তোলা ছবি/ভিডিও সরাসরি এনক্রিপ্ট হয়ে ভল্টে যায় — গ্যালারিতে নয়</div>
+  </div>
+</div></section>
+
+<!-- VOICE NOTE RECORDER -->
+<section class="screen" id="s-voice"><div class="center tc">
+  <div class="sh"><button class="iconbtn" onclick="closeVoice()"><span data-i="back" data-s="19"></span></button><h2>ভয়েস নোট</h2></div>
+  <div class="orb3" style="margin-bottom:2px"><span data-e="mic" data-s="92"></span></div>
+  <canvas id="vWave" width="640" height="180"></canvas>
+  <div class="vtime" id="vTime">০০:০০</div>
+  <button class="recbtn" id="recBtn" onclick="voiceToggle()"><i></i></button>
+  <p class="sub" id="vHint">রেকর্ড শুরু করতে বাটনে চাপো</p>
+  <div id="vAfter" hidden>
+    <audio id="vAudio" controls></audio>
+    <input class="inp" id="vTitle" maxlength="60" placeholder="নোটের নাম (ঐচ্ছিক)">
+    <div class="two"><button class="btn ghost" onclick="voiceReset()">বাতিল</button><button class="btn primary" onclick="voiceSave()">সেভ করো</button></div>
+  </div>
+</div></section>
+
+<!-- VOICE PLAYER -->
+<section class="screen" id="s-vplay"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2 id="vpTitle" style="font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></h2></div>
+  <div class="tc"><div class="orb3"><span data-e="mic" data-s="92"></span></div></div>
+  <audio id="vpAudio" controls></audio>
+  <div class="pvinfo" id="vpInfo"></div>
+  <button class="btn danger" onclick="delVoice()" style="margin-top:14px"><span data-i="trash" data-s="18"></span> ডিলিট</button>
+</div></section>
+
+<!-- SECURITY SCORE -->
+<section class="screen" id="s-score"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2>সিকিউরিটি স্কোর</h2></div>
+  <div class="ringwrap">
+    <svg class="ring" viewBox="0 0 120 120"><circle class="rbg" cx="60" cy="60" r="52"/><circle class="rfg" id="ringFg" cx="60" cy="60" r="52"/></svg>
+    <div class="ringin"><b id="scNum" data-v="0">০</b><span id="scLbl"></span></div>
+  </div>
+  <div id="scList"></div>
+</div></section>
+
+<!-- INSIGHTS -->
+<section class="screen" id="s-insights"><div class="center">
+  <div class="sh"><button class="iconbtn" onclick="back()"><span data-i="back" data-s="19"></span></button><h2>ইনসাইটস</h2></div>
+  <div id="insBody"></div>
+</div></section>
+
+
+</div>
+
+<input type="file" id="capIn" hidden accept="image/*" capture="environment">
+<input type="file" id="fileIn" multiple hidden accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip,application/*">
+<input type="file" id="bgIn" hidden accept="image/*">
+<input type="file" id="restoreIn" hidden accept=".json,application/json">
+<div id="ov"><div id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   helpers
+   ========================================================= */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const debounce=(f,ms)=>{let t;return(...a)=>{clearTimeout(t);t=setTimeout(()=>f(...a),ms)}};
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const unhex=h=>Uint8Array.from(h.match(/../g).map(x=>parseInt(x,16)));
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const r=atob(s),u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u.buffer}
+const fmtSize=b=>!b?'০ KB':b<1048576?bn(Math.max(1,Math.round(b/1024)))+' KB':bn((b/1048576).toFixed(1))+' MB';
+const pad=n=>String(n).padStart(2,'0');
+const fmtDT=t=>{const d=new Date(t);return bn(pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear()+' • '+pad(d.getHours())+':'+pad(d.getMinutes()))};
+
+const P={
+lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+video:'<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
+file:'<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>',
+note:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/>',
+sliders:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
+search:'<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>',
+plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+trash:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+chev:'<polyline points="9 18 15 12 9 6"/>',
+shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+moon:'<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>',
+sun:'<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>',
+down:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+up:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>',
+grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>',
+key:'<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>',
+vol:'<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+phone:'<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>',
+zap:'<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+back:'<line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>',
+check:'<polyline points="20 6 9 17 4 12"/>',
+refresh:'<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+backspace:'<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>',
+finger:'<path d="M2 12C2 6.5 6.5 2 12 2a10 10 0 0 1 8 4"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M12 12v4c0 2.5-1 4.5-2 6"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M9 6.8a6 6 0 0 1 9 5.2c0 .47 0 1.17-.02 2"/>',
+x:'<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>',
+sparkle:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',
+send:'<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
+stop:'<rect x="6" y="6" width="12" height="12" rx="2.5"/>',
+copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+mask:'<path d="M4 4h16v8a8 8 0 0 1-16 0z"/><path d="M8 10h.01M16 10h.01M9 15c1.5 1 4.5 1 6 0"/>'
+};
+const I=(n,s=20)=>'<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(P[n]||'')+'</svg>';
+let TX=0,TY=0,tx=0,ty=0,lx=0,ly=0;
+const E3=(n,z=40)=>'<span class="e3'+(z<30?' sm':'')+'" style="width:'+z+'px;height:'+z+'px"><svg viewBox="0 0 64 64" width="'+z+'" height="'+z+'" style="transform:perspective(300px) rotateX('+(-ly).toFixed(1)+'deg) rotateY('+lx.toFixed(1)+'deg)"><use href="#e-'+n+'"/></svg></span>';
+const injectIcons=()=>{$$('[data-i]').forEach(e=>{e.innerHTML=I(e.dataset.i,+e.dataset.s||20)});$$('[data-e]').forEach(e=>{e.innerHTML=E3(e.dataset.e,+e.dataset.s||40)})};
+
+/* toast + sheet */
+let toastT;
+function toast(msg,type,ms){const t=$('#toast');t.textContent=msg;t.className='show '+(type||'');clearTimeout(toastT);toastT=setTimeout(()=>{t.className=''},ms||2600)}
+function sheet({title,html,actions}){return new Promise(res=>{const ov=$('#ov'),sh=$('#sheet');
+  sh.innerHTML='<div class="grab"></div><h3>'+title+'</h3><div class="sbody">'+html+'</div><div class="sacts">'+actions.map((a,i)=>'<button class="btn '+(a.kind||'ghost')+'" data-v="'+i+'">'+a.label+'</button>').join('')+'</div>';
+  ov.classList.add('on');
+  const close=v=>{ov.classList.remove('on');res(v)};
+  sh.querySelectorAll('button').forEach(b=>{b.onclick=()=>close(actions[+b.dataset.v].value)});
+  ov.onclick=e=>{if(e.target===ov)close(false)}})}
+const ask=(title,text,ok='ঠিক আছে',danger=false)=>sheet({title,html:'<p>'+text+'</p>',actions:[{label:'বাতিল',value:false},{label:ok,kind:danger?'danger':'primary',value:true}]});
+const EMAP={lock:'lock',note:'note',shield:'shield',image:'photo',search:'sparkle'};
+const empty=(ic,t,s)=>'<div class="empty"><div class="eico3">'+(EMAP[ic]?E3(EMAP[ic],78):I(ic,30))+'</div><b>'+t+'</b><p>'+s+'</p></div>';
+
+function countTo(el,to){const from=+el.dataset.v||0;el.dataset.v=to;
+  if(from===to||matchMedia('(prefers-reduced-motion:reduce)').matches){el.textContent=bn(to);return}
+  const t0=performance.now(),D=520;(function f(t){const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);el.textContent=bn(Math.round(from+(to-from)*e));if(p<1)requestAnimationFrame(f)})(t0)}
+
+/* click sound + vibration */
+let AC=null;
+function tick(){
+  if(lget(K.sound)!=='0'){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;
+    o.type='sine';o.frequency.value=760;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.07,n+.006);g.gain.exponentialRampToValueAtTime(.0001,n+.07);o.connect(g);g.connect(AC.destination);o.start(n);o.stop(n+.08)}catch(e){}}
+  if(lget(K.vibe)!=='0'&&navigator.vibrate)navigator.vibrate(8)}
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('.key,.tab,.btn,.iconbtn,.chip,.sw,.seg button,.row.click,.wp'))tick()},{passive:true});
+
+/* =========================================================
+   storage (localStorage with in-memory fallback)
+   ========================================================= */
+let LS=null;try{LS=window.localStorage;LS.setItem('__t','1');LS.removeItem('__t')}catch(e){LS=null}
+const MLS={};
+const lget=k=>LS?LS.getItem(k):(k in MLS?MLS[k]:null);
+const lset=(k,v)=>{if(LS){try{LS.setItem(k,String(v))}catch(e){toast('জায়গা শেষ — কিছু ডেটা সেভ হয়নি','err')}}else MLS[k]=String(v)};
+const ldel=k=>{if(LS)LS.removeItem(k);else delete MLS[k]};
+const lkeys=()=>LS?Object.keys(LS):Object.keys(MLS);
+const jget=(k,d)=>{try{const v=JSON.parse(lget(k));return v==null?d:v}catch(e){return d}};
+const K={pin:'alv_pin_hash',pinLen:'alv_pin_len',decoy:'alv_decoy_hash',decoyLen:'alv_decoy_len',pat:'alv_pattern_hash',method:'alv_method',
+  name:'alv_profile_name',theme:'alv_theme',neon:'alv_neon_mode',sound:'alv_sound',vibe:'alv_vibe',bg:'alv_bg_image',bgp:'alv_bg_preset',
+  intr:'alv_intruders',intrSeen:'alv_intr_seen',perm:'alv_permission_granted',fails:'alv_fail_count',lockout:'alv_lockout',mk:'alv_mk',mkd:'alv_mk_d',ai:'alv_ai_key',aiModel:'alv_ai_model',lastBackup:'alv_last_backup'};
+let MODE=null; // 'real' | 'decoy'
+const lockedKey=()=>MODE==='decoy'?'alv_d_locked_apps':'alv_locked_apps';
+const st=n=>(MODE==='decoy'?'d_':'')+n;
+
+/* IndexedDB (with in-memory fallback) */
+const STORES=['vault','notes','d_vault','d_notes'];
+let DB=null;const MEM={};STORES.forEach(s=>{MEM[s]=new Map()});
+function openDB(){return new Promise(res=>{try{const r=indexedDB.open('alv-db',1);
+  r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
+  r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(e){res(null)}})}
+const rq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const os=(s,m)=>DB.transaction(s,m).objectStore(s);
+const dbAll=async s=>DB?rq(os(s,'readonly').getAll()):[...MEM[s].values()];
+const dbGet=async(s,id)=>DB?rq(os(s,'readonly').get(id)):MEM[s].get(id);
+const dbPut=async(s,r)=>{if(DB)await rq(os(s,'readwrite').put(r));else MEM[s].set(r.id,r)};
+const dbDel=async(s,id)=>{if(DB)await rq(os(s,'readwrite').delete(id));else MEM[s].delete(id)};
+const dbClear=async s=>{if(DB)await rq(os(s,'readwrite').clear());else MEM[s].clear()};
+
+/* =========================================================
+   crypto
+   ========================================================= */
+const K256=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+function sha256js(str){
+  const m=new TextEncoder().encode(str),l=m.length,H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  const total=((l+9+63)>>6)<<6,p=new Uint8Array(total);p.set(m);p[l]=0x80;
+  const dv=new DataView(p.buffer);dv.setUint32(total-4,(l*8)>>>0);dv.setUint32(total-8,Math.floor(l*8/4294967296));
+  const w=new Uint32Array(64);
+  for(let o=0;o<total;o+=64){
+    for(let i=0;i<16;i++)w[i]=dv.getUint32(o+i*4);
+    for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];
+      const s0=((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3),s1=((b>>>17)|(b<<15))^((b>>>19)|(b<<13))^(b>>>10);
+      w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0}
+    let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){
+      const S1=((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)),ch=(e&f)^(~e&g),t1=(h+S1+ch+K256[i]+w[i])>>>0;
+      const S0=((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)),mj=(a&b)^(a&c)^(b&c),t2=(S0+mj)>>>0;
+      h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0}
+    H[0]=(H[0]+a)>>>0;H[1]=(H[1]+b)>>>0;H[2]=(H[2]+c)>>>0;H[3]=(H[3]+d)>>>0;H[4]=(H[4]+e)>>>0;H[5]=(H[5]+f)>>>0;H[6]=(H[6]+g)>>>0;H[7]=(H[7]+h)>>>0}
+  return H.map(x=>x.toString(16).padStart(8,'0')).join('')}
+const SUB=!!(window.crypto&&crypto.subtle);
+async function sha256(str){if(SUB){try{return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(str)))}catch(e){}}return sha256js(str)}
+const KC={};
+function mk(mode){const n=mode==='decoy'?K.mkd:K.mk;let v=lget(n);if(!v){v=hex(crypto.getRandomValues(new Uint8Array(32)));lset(n,v)}return v}
+async function ckey(mode){if(!KC[mode])KC[mode]=await crypto.subtle.importKey('raw',unhex(mk(mode)),'AES-GCM',false,['encrypt','decrypt']);return KC[mode]}
+async function seal(data,mode){mode=mode||MODE;const u=data instanceof Uint8Array?data:new Uint8Array(data);
+  if(SUB){try{const iv=crypto.getRandomValues(new Uint8Array(12));const buf=await crypto.subtle.encrypt({name:'AES-GCM',iv},await ckey(mode),u);return{enc:'aes',iv,buf}}catch(e){}}
+  const kb=unhex(mk(mode)),o=new Uint8Array(u.length);for(let i=0;i<u.length;i++)o[i]=u[i]^kb[i%kb.length];return{enc:'xor',buf:o.buffer}}
+async function unseal(sl,mode){mode=mode||MODE;
+  if(sl.enc==='aes')return crypto.subtle.decrypt({name:'AES-GCM',iv:sl.iv},await ckey(mode),sl.buf);
+  const kb=unhex(mk(mode)),u=new Uint8Array(sl.buf),o=new Uint8Array(u.length);for(let i=0;i<u.length;i++)o[i]=u[i]^kb[i%kb.length];return o.buffer}
+const sealJ=(o,m)=>seal(new TextEncoder().encode(JSON.stringify(o)),m);
+const openJ=async(sl,m)=>JSON.parse(new TextDecoder().decode(await unseal(sl,m)));
+
+/* =========================================================
+   appearance
+   ========================================================= */
+const WP=[{id:'default',css:'linear-gradient(135deg,#1e2749,#0b1020)'},{id:'sunset',css:'linear-gradient(135deg,#ff6a00,#ee0979)'},{id:'ocean',css:'linear-gradient(135deg,#00c6ff,#0072ff)'},
+ {id:'forest',css:'linear-gradient(135deg,#134e5e,#71b280)'},{id:'rose',css:'linear-gradient(135deg,#f093fb,#f5576c)'},{id:'midnight',css:'linear-gradient(135deg,#0f2027,#203a43,#2c5364)'},
+ {id:'gold',css:'linear-gradient(135deg,#f7971e,#ffd200)'},{id:'aurora',css:'linear-gradient(135deg,#43e97b,#38f9d7)'}];
+function applyTheme(){
+  const pref=lget(K.theme)||'dark',neon=lget(K.neon)==='1';
+  let eff=pref==='time'?((h=>h>=18||h<6)(new Date().getHours())?'dark':'light'):pref==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):pref;
+  if(neon)eff='dark';
+  document.documentElement.dataset.theme=eff;document.body.classList.toggle('neon',neon);
+  $('meta[name=theme-color]').content=eff==='light'?'#f2f0fc':'#060916';
+  $('#thBtn').innerHTML=I(eff==='light'?'moon':'sun',19)}
+function applyWall(){
+  const img=lget(K.bg),p=lget(K.bgp)||'default',w=$('#wall');
+  if(img){w.style.background='center/cover no-repeat url("'+img+'")';document.body.classList.add('hasw')}
+  else if(p!=='default'){w.style.background=(WP.find(x=>x.id===p)||WP[0]).css;document.body.classList.add('hasw')}
+  else{w.style.background='';document.body.classList.remove('hasw')}}
+function quickTheme(){
+  const eff=document.documentElement.dataset.theme;
+  if(lget(K.neon)==='1')lset(K.neon,'0');
+  lset(K.theme,eff==='light'?'dark':'light');applyTheme();if(curTab==='settings')renderSettings(true)}
+function setTheme(v){lset(K.theme,v);applyTheme();renderSettings(true)}
+function setNeon(on){lset(K.neon,on?'1':'0');applyTheme();renderSettings(true)}
+function setName(v){v=v.trim();if(v)lset(K.name,v);else ldel(K.name);setGreet()}
+function pickWp(id){ldel(K.bg);lset(K.bgp,id);applyWall();renderSettings(true)}
+function resetBg(){ldel(K.bg);lset(K.bgp,'default');applyWall();renderSettings(true)}
+async function setBgFile(f){
+  try{const url=URL.createObjectURL(f),im=new Image();await new Promise((r,j)=>{im.onload=r;im.onerror=j;im.src=url});
+    const sc=Math.min(1,1080/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*sc);c.height=Math.round(im.naturalHeight*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    lset(K.bg,c.toDataURL('image/jpeg',.82));applyWall();renderSettings(true);toast('ওয়ালপেপার সেট হয়েছে','ok')}
+  catch(e){toast('ছবিটা খোলা যায়নি','err')}}
+const greet=()=>{const h=new Date().getHours();return h<5?'শুভ রাত্রি':h<12?'শুভ সকাল':h<15?'শুভ দুপুর':h<18?'শুভ বিকেল':h<20?'শুভ সন্ধ্যা':'শুভ রাত্রি'};
+function setGreet(){const n=lget(K.name),t=greet()+(n?', '+n:'');$('#hGreet').innerHTML=E3('face',26)+'<span class="hgt">'+esc(t)+'</span>';$('#loginTitle').textContent=t}
+
+/* =========================================================
+   screens / navigation
+   ========================================================= */
+let clk=null;
+function tickClock(){const d=new Date(),D=['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'],M=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+  $('#clockT').textContent=bn(pad(d.getHours())+':'+pad(d.getMinutes()));$('#clockD').textContent=D[d.getDay()]+', '+bn(d.getDate())+' '+M[d.getMonth()]}
+function show(id){document.body.classList.toggle('incam',id==='cam');$$('.screen').forEach(e=>e.classList.remove('on'));$('#s-'+id).classList.add('on');
+  clearInterval(clk);if(id==='login'){tickClock();clk=setInterval(tickClock,1000)}}
+const sub=id=>show(id);
+let curTab='applock',MC=new Map(),VI=[],PU=null,CUR=null;
+const TITLES={applock:'অ্যাপ লক',vault:'ভল্ট',ai:'AI সহকারী',notes:'নোট',settings:'সেটিংস'},TABS=['applock','vault','ai','notes','settings'];
+function tab(n){curTab=n;
+  $$('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+n));
+  $$('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t===n));
+  $('#tind').style.transform='translateX('+TABS.indexOf(n)*100+'%)';$('#hTitle').textContent=TITLES[n];
+  ({applock:renderApps,vault:renderVault,ai:renderAI,notes:renderNotes,settings:()=>renderSettings(false)})[n]();updateBadge()}
+function back(){revokePU();show('home');tab(curTab)}
+function revokePU(){if(PU){URL.revokeObjectURL(PU);PU=null}}
+function updateBadge(){const u=MODE==='real'?Math.max(0,jget(K.intr,[]).length-(+lget(K.intrSeen)||0)):0;$('#tabBd').hidden=!u}
+function enterHome(mode){
+  if(mode==='real'){const u=jget('alv_unlocks',[]);u.push(Date.now());lset('alv_unlocks',JSON.stringify(u.slice(-300)))}
+ MODE=mode;MC.clear();VI=[];setGreet();show('home');curTab='applock';tab('applock')}
+function lockNow(){try{closeMedia()}catch(e){}document.body.classList.remove('incam');$('#toast').className='';if(aiAbort)try{aiAbort.abort()}catch(e){}aiMsgs=[];aiBusy=false;aiEdit=false;MODE=null;MC.clear();VI=[];revokePU();$('#ov').classList.remove('on');show('login');renderLogin()}
+
+/* =========================================================
+   auth: setup, login (PIN / pattern), lockout, intruder log
+   ========================================================= */
+async function doSetup(){
+  const nm=$('#suName').value.trim(),p=$('#suPin').value,c=$('#suPin2').value;
+  if(!/^\d{4,8}$/.test(p))return toast('PIN ৪–৮ ডিজিটের সংখ্যা হতে হবে','err');
+  if(p!==c)return toast('PIN দুটো মিলছে না','err');
+  if(nm)lset(K.name,nm);
+  lset(K.pin,await sha256(p));lset(K.pinLen,p.length);mk('real');
+  $('#suPin').value=$('#suPin2').value='';enterHome('real');toast('সেটআপ সম্পন্ন — স্বাগতম!','ok')}
+
+let buf='',LM='pin',PL=null,busy=false,warnT;
+const lockLeft=()=>Math.max(0,(+lget(K.lockout)||0)-Date.now());
+function updateWarn(){
+  const left=lockLeft(),f=+lget(K.fails)||0;
+  const txt=left>0?'অনেকবার ভুল — '+bn(Math.ceil(left/1000))+' সেকেন্ড অপেক্ষা করো':(f>0?bn(f)+' বার ভুল হয়েছে — আর '+bn(5-f)+' বার সুযোগ':'');
+  $$('.warn').forEach(w=>{w.textContent=txt});$('#s-login').classList.toggle('locked',left>0);
+  clearTimeout(warnT);if(left>0)warnT=setTimeout(updateWarn,500)}
+function buildKeypad(){
+  const ks=['1','2','3','4','5','6','7','8','9','ok','0','del'];
+  $('#keypad').innerHTML=ks.map(k=>k==='ok'?'<button class="key fn" data-k="ok">'+I('check',24)+'</button>':k==='del'?'<button class="key fn" data-k="del">'+I('backspace',24)+'</button>':'<button class="key" data-k="'+k+'">'+bn(k)+'</button>').join('');
+  $$('#keypad .key').forEach(b=>{b.onclick=()=>pressKey(b.dataset.k)})}
+function renderDots(err){
+  const n=Math.max(+lget(K.pinLen)||4,buf.length),d=$('#dots');
+  if(d.children.length!==n)d.innerHTML='<i></i>'.repeat(n);
+  [...d.children].forEach((c,i)=>c.classList.toggle('f',i<buf.length));
+  if(err){d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')}}
+function pressKey(k){
+  if(lockLeft()>0||busy)return;
+  if(k==='del')buf=buf.slice(0,-1);else if(k==='ok'){submitPin();return}else if(buf.length<8)buf+=k;
+  renderDots();const L=+lget(K.pinLen);if(k!=='del'&&L&&buf.length===L)submitPin()}
+function loginOk(mode,len){
+  lset(K.fails,0);ldel(K.lockout);if(mode==='real'&&len&&!lget(K.pinLen))lset(K.pinLen,len);enterHome(mode)}
+function failAttempt(kind){
+  const l=jget(K.intr,[]);l.unshift({t:Date.now(),k:kind});lset(K.intr,JSON.stringify(l.slice(0,50)));
+  const f=(+lget(K.fails)||0)+1;lset(K.fails,f);if(f>=5){lset(K.lockout,Date.now()+30000);lset(K.fails,0)}
+  if(navigator.vibrate&&lget(K.vibe)!=='0')navigator.vibrate([40,50,40]);updateWarn()}
+async function submitPin(){
+  if(busy||!buf)return;busy=true;const b=buf;
+  try{const h=await sha256(b);
+    if(h===lget(K.pin)){loginOk('real',b.length)}
+    else if(lget(K.decoy)&&h===lget(K.decoy)){loginOk('decoy')}
+    else{renderDots(true);failAttempt('pin');await sleep(380)}}
+  finally{buf='';renderDots();busy=false}}
+async function patDone(seq){
+  if(lockLeft()>0)return;
+  if(seq.length<4){PL.state('err');$$('.warn')[1].textContent='অন্তত ৪টি ডট যুক্ত করো';setTimeout(()=>{PL.reset();updateWarn()},800);return}
+  const h=await sha256('pattern:'+seq.join(''));
+  if(h===lget(K.pat)){PL.state('ok');await sleep(240);loginOk('real')}
+  else{PL.state('err');failAttempt('pattern');setTimeout(()=>PL.reset(),750)}}
+function renderLogin(){
+  const hasPat=!!lget(K.pat);LM=(lget(K.method)==='pattern'&&hasPat)?'pattern':'pin';applyLoginMode()}
+function applyLoginMode(){
+  const hasPat=!!lget(K.pat);
+  $('#pinBlock').hidden=LM!=='pin';$('#patBlock').hidden=LM!=='pattern';
+  const sw=$('#swMethod');sw.hidden=!hasPat;sw.innerHTML=LM==='pin'?I('grid',18)+' প্যাটার্ন দিয়ে খোলো':I('key',18)+' PIN দিয়ে খোলো';
+  $('#loginSub').textContent=LM==='pin'?'আনলক করতে PIN দাও':'প্যাটার্ন আঁকো';
+  setGreet();buf='';renderDots();
+  if(LM==='pattern'){if(!PL)PL=makePattern($('#patPad'),patDone);PL.reset()}
+  updateWarn()}
+function swapMethod(){LM=LM==='pin'?'pattern':'pin';applyLoginMode()}
+
+/* pattern pad component */
+function makePattern(el,onDone){
+  const C=i=>[(i%3)*33.333+16.667,Math.floor(i/3)*33.333+16.667];
+  el.innerHTML='<svg class="pl" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points=""/></svg>'+
+    [0,1,2,3,4,5,6,7,8].map(i=>'<i class="pd" style="left:'+C(i)[0]+'%;top:'+C(i)[1]+'%"><b></b></i>').join('');
+  const dots=[...el.querySelectorAll('.pd')],line=el.querySelector('polyline');
+  let seq=[],act=false,cur=null;
+  const draw=()=>{const pts=seq.map(i=>C(i).join(','));if(act&&cur)pts.push(cur.join(','));line.setAttribute('points',pts.join(' '))};
+  const pos=e=>{const r=el.getBoundingClientRect();return[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100]};
+  const hit=p=>{for(let i=0;i<9;i++){const c=C(i);if(Math.hypot(p[0]-c[0],p[1]-c[1])<12)return i}return -1};
+  const push=i=>{dots[i].classList.add('on');seq.push(i)};
+  const add=i=>{if(seq.includes(i))return;
+    if(seq.length){const l=seq[seq.length-1],r1=Math.floor(l/3),c1=l%3,r2=Math.floor(i/3),c2=i%3;
+      if((r1+r2)%2===0&&(c1+c2)%2===0){const m=((r1+r2)/2)*3+(c1+c2)/2;if(m!==l&&m!==i&&!seq.includes(m))push(m)}}
+    push(i);tick()};
+  const reset=()=>{seq=[];act=false;cur=null;dots.forEach(d=>d.classList.remove('on'));el.classList.remove('err','ok');line.setAttribute('points','')};
+  el.onpointerdown=e=>{e.preventDefault();reset();act=true;try{el.setPointerCapture(e.pointerId)}catch(x){}cur=pos(e);const i=hit(cur);if(i>=0)add(i);draw()};
+  el.onpointermove=e=>{if(!act)return;cur=pos(e);const i=hit(cur);if(i>=0)add(i);draw()};
+  const end=()=>{if(!act)return;act=false;cur=null;draw();if(seq.length)onDone([...seq])};
+  el.onpointerup=end;el.onpointercancel=end;
+  return{reset,state:c=>{el.classList.remove('err','ok');void el.offsetWidth;if(c)el.classList.add(c)}}}
+
+/* =========================================================
+   App Lock tab
+   ========================================================= */
+const APPS=[['com.whatsapp','WhatsApp','#25D366','#128C7E'],['com.facebook.orca','Messenger','#00B2FF','#006AFF'],['com.instagram.android','Instagram','#f58529','#8134af'],
+ ['com.facebook.katana','Facebook','#1877f2','#0a58ca'],['org.telegram.messenger','Telegram','#37aee2','#1e96c8'],['com.google.android.youtube','YouTube','#ff3d3d','#cc0000'],
+ ['com.google.android.gm','Gmail','#ea4335','#fbbc05'],['com.google.android.apps.photos','Gallery','#fbbc05','#34a853'],['com.android.vending','Play Store','#34a853','#4285f4'],
+ ['com.bKash.customerapp','bKash','#e2136e','#b30d56'],['com.android.settings','Settings','#7a8399','#4b5468']];
+const dApps=debounce(()=>renderApps(),120);
+function renderApps(){
+  renderScoreCard();renderSuggest();
+  const locked=jget(lockedKey(),[]),q=($('#aSearch').value||'').trim().toLowerCase(),granted=lget(K.perm)==='1';
+  $('#aPerm').innerHTML=granted
+    ?'<div class="note ok">'+I('check',18)+'<div>পারমিশন "দেওয়া" ধরা হয়েছে (ডেমো)। নিচে কোন অ্যাপ লক থাকবে বেছে নাও।<br><button class="btn ghost sm" style="margin-top:10px" onclick="requestPerm()">বাতিল করো</button></div></div>'
+    :'<div class="note">'+I('alert',18)+'<div>এটা ব্রাউজার ডেমো — আসল ফোনে অন্য অ্যাপ লক করতে Accessibility পারমিশন লাগে।<br><button class="btn primary sm" style="margin-top:10px" onclick="requestPerm()">পারমিশনের ধাপ দেখো</button></div></div>';
+  countTo($('#aCount'),locked.length);$('#aTotal').textContent=bn(APPS.length);
+  const list=APPS.filter(a=>a[1].toLowerCase().includes(q));
+  $('#aList').innerHTML=list.length?list.map((a,i)=>{const on=locked.includes(a[0]),id='as_'+a[0].replace(/\W/g,'_');
+    return '<div class="row" style="--i:'+i+'"><div class="appic" style="background:linear-gradient(135deg,'+a[2]+','+a[3]+')">'+a[1][0]+'</div><div class="grow"><div class="nm">'+a[1]+'</div><div class="sb" id="'+id+'" style="'+(on?'color:var(--ok)':'')+'">'+(on?'লক করা আছে':'লক করা নেই')+'</div></div>'+
+    '<label class="sw"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleApp(\''+a[0]+'\',this.checked)"><span></span></label></div>'}).join(''):empty('search','কোনো অ্যাপ পাওয়া যায়নি','অন্য নামে খুঁজে দেখো')}
+function toggleApp(p,on){
+  let l=jget(lockedKey(),[]);l=on?[...new Set([...l,p])]:l.filter(x=>x!==p);lset(lockedKey(),JSON.stringify(l));
+  const sb=document.getElementById('as_'+p.replace(/\W/g,'_'));if(sb){sb.textContent=on?'লক করা আছে':'লক করা নেই';sb.style.color=on?'var(--ok)':''}
+  countTo($('#aCount'),l.length)}
+async function requestPerm(){
+  if(lget(K.perm)==='1'){lset(K.perm,'0');renderApps();return}
+  const ok=await sheet({title:'Accessibility পারমিশন',html:'<p>ব্রাউজার থেকে এই পারমিশন চাওয়া সম্ভব না — এটা শুধু আসল ইনস্টল করা Android অ্যাপে কাজ করে। আসল অ্যাপে ধাপগুলো হবে এরকম:</p><ol><li>Settings → Accessibility খুলবে</li><li>Installed apps থেকে "App Locker &amp; Vault" বেছে নেবে</li><li>সেটা চালু (ON) করে অনুমতি দেবে</li><li>তারপর লক করা অ্যাপ খুললেই PIN স্ক্রিন সামনে আসবে</li></ol><p>ডেমোতে কি "পারমিশন দেওয়া হয়েছে" ধরে এগোবে?</p>',
+    actions:[{label:'পরে',value:false},{label:'হ্যাঁ, ধরে নাও',kind:'primary',value:true}]});
+  if(ok){lset(K.perm,'1');renderApps();toast('ডেমো পারমিশন চালু হয়েছে','ok')}}
+
+/* =========================================================
+   Vault tab (IndexedDB, AES-GCM)
+   ========================================================= */
+let vFilter='all',vTok=0;
+const dVault=debounce(()=>renderVault(),140);
+
+const SMART=[['all','সব'],['image','ছবি'],['video','ভিডিও'],['doc','ডকুমেন্ট'],['today','আজ'],['week','এই সপ্তাহ'],['big','বড় ফাইল'],['cam','ক্যামেরা']];
+let vSort='new';const SORTS={new:'নতুন আগে',big:'বড় আগে',name:'নাম অনুযায়ী'};
+const isCam=it=>it.src==='cam'||/^(IMG|VID)_\d{8}_\d{6}/.test(it.name||'');
+const vFilt=(it,f)=>{const d=Date.now()-it.addedAt;return f==='all'||f===it.type||(f==='today'&&d<864e5)||(f==='week'&&d<6048e5)||(f==='big'&&it.size>10485760)||(f==='cam'&&isCam(it))};
+function drawChips(){$('#vChips').innerHTML=SMART.map(x=>'<button class="chip '+(vFilter===x[0]?'on':'')+'" onclick="setFilter(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'<button class="chip" onclick="cycleSort()">'+I('sliders',13)+' '+SORTS[vSort]+'</button>'}
+function setFilter(f){vFilter=f;drawChips();renderVault()}
+function cycleSort(){vSort=vSort==='new'?'big':vSort==='big'?'name':'new';drawChips();renderVault()}
+const TYPEBN={image:'ছবি',video:'ভিডিও',doc:'ডকুমেন্ট'};
+async function renderVault(){
+  drawChips();const tok=++vTok,s=st('vault');
+  const items=await loadMetas(s,'meta');if(tok!==vTok)return;
+  VI=items;countTo($('#vCount'),items.length);$('#vSize').textContent=fmtSize(items.reduce((a,b)=>a+(b.size||0),0));
+  const q=($('#vSearch').value||'').trim().toLowerCase();
+  const list=items.filter(i=>vFilt(i,vFilter)&&(i.name||'').toLowerCase().includes(q));
+  list.sort(vSort==='big'?(a,b)=>b.size-a.size:vSort==='name'?(a,b)=>(a.name||'').localeCompare(b.name||''):(a,b)=>b.addedAt-a.addedAt);
+  const grp=it=>{const d=Date.now()-it.addedAt;return d<864e5?'আজ':d<6048e5?'গত ৭ দিন':'এর আগে'};
+  let h='',last='';
+  list.forEach((it,i)=>{if(vSort==='new'){const g=grp(it);if(g!==last){h+='<div class="gh">'+g+'</div>';last=g}}
+    h+='<div class="row click" style="--i:'+Math.min(i,12)+'" onclick="openItem(\''+it.id+'\')"><div class="thumb">'+(it.thumb?'<img alt="" src="'+it.thumb+'">':I(it.type==='video'?'video':it.type==='image'?'image':'file',21))+'</div><div class="grow"><div class="nm">'+esc(it.name)+'</div><div class="sb">'+fmtSize(it.size)+' • '+TYPEBN[it.type]+(isCam(it)?' • ক্যামেরা':'')+'</div></div><span class="chev">'+I('chev',18)+'</span></div>'});
+  $('#vList').innerHTML=list.length?h:(items.length?empty('search','কিছু পাওয়া যায়নি','অন্য ফিল্টার বা নামে চেষ্টা করো'):empty('lock','ভল্ট এখনো খালি','ছবি, ভিডিও বা ডকুমেন্ট লুকাতে ওপরের বাটনে চাপো'))}
+
+function makeThumb(f,type){return new Promise(res=>{
+  if(type==='doc')return res(null);
+  const url=URL.createObjectURL(f);
+  const done=(el,w,h)=>{try{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),r=Math.max(96/w,96/h);x.drawImage(el,(96-w*r)/2,(96-h*r)/2,w*r,h*r);res(c.toDataURL('image/jpeg',.7))}catch(e){res(null)}finally{URL.revokeObjectURL(url)}};
+  if(type==='image'){const im=new Image();im.onload=()=>done(im,im.naturalWidth,im.naturalHeight);im.onerror=()=>{URL.revokeObjectURL(url);res(null)};im.src=url}
+  else{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';
+    const to=setTimeout(()=>{URL.revokeObjectURL(url);res(null)},3500);
+    v.onloadeddata=()=>{try{v.currentTime=Math.min(1,(v.duration||1)/3)}catch(e){}};
+    v.onseeked=()=>{clearTimeout(to);done(v,v.videoWidth,v.videoHeight)};
+    v.onerror=()=>{clearTimeout(to);URL.revokeObjectURL(url);res(null)};v.src=url}})}
+async function addFiles(files,quiet){
+  files=[...files];if(!files.length)return;let ok=0;
+  for(let i=0;i<files.length;i++){const f=files[i];
+    try{if(!quiet)toast('এনক্রিপ্ট হচ্ছে… ('+bn(i+1)+'/'+bn(files.length)+')','',60000);
+      const buf=await f.arrayBuffer(),type=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':'doc';
+      let thumb=null;try{thumb=await makeThumb(f,type)}catch(e){}
+      const meta={name:f.name||'ফাইল',mime:f.type||'application/octet-stream',type,size:f.size,addedAt:Date.now(),thumb,src:quiet?'cam':'imp'};
+      const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+      await dbPut(st('vault'),{id,addedAt:meta.addedAt,file:await seal(buf),meta:await sealJ(meta)});MC.set(st('vault')+id,meta);ok++}
+    catch(e){console.error(e);toast('"'+(f.name||'ফাইল')+'" লুকানো যায়নি','err')}}
+  if(ok)toast(quiet?'ভল্টে সেভ হয়েছে ✓':bn(ok)+'টি ফাইল ভল্টে লুকানো হয়েছে','ok',quiet?1300:2600);
+  if(curTab==='vault')renderVault()}
+async function openItem(id){
+  const it=VI.find(x=>x.id===id);if(!it)return;
+  try{const r=await dbGet(st('vault'),id),buf=await unseal(r.file);
+    revokePU();PU=URL.createObjectURL(new Blob([buf],{type:it.mime}));CUR={kind:'vault',id,it};
+    $('#pvName').textContent=it.name;
+    let body;
+    if(it.type==='image')body='<img class="pv" alt="" src="'+PU+'">';
+    else if(it.type==='video')body='<video class="pv" src="'+PU+'" controls playsinline></video>';
+    else if((it.mime||'').startsWith('text/'))body='<div class="pvdoc"><div style="color:var(--a3)">'+I('file',40)+'</div><pre class="txt">'+esc(new TextDecoder().decode(buf).slice(0,20000))+'</pre></div>';
+    else body='<div class="pvdoc"><div style="color:var(--a3);margin-bottom:10px;display:grid;place-items:center">'+I('file',46)+'</div><b>'+esc(it.name)+'</b><p class="sub" style="margin:6px 0 0">এই ধরনের ফাইল সরাসরি দেখানো যায় না — নিচের বাটন দিয়ে নামিয়ে নাও</p></div>';
+    $('#pvBody').innerHTML=body;$('#pvInfo').textContent=fmtSize(it.size)+' • '+TYPEBN[it.type]+' • '+fmtDT(it.addedAt);
+    const dl=$('#pvDl');dl.href=PU;dl.download=it.name;dl.innerHTML=I('down',18)+' নামাও';
+    $('#s-preview .btn.danger').innerHTML=I('trash',18)+' ডিলিট';sub('preview')}
+  catch(e){console.error(e);toast('ফাইল খোলা যায়নি','err')}}
+async function delItem(){
+  if(!CUR)return;
+  if(!await ask('ফাইল ডিলিট করবে?','"'+esc(CUR.it.name)+'" চিরতরে মুছে যাবে।','ডিলিট',true))return;
+  const s=CUR.kind==='note'?st('notes'):st('vault');await dbDel(s,CUR.id);MC.delete(s+CUR.id);CUR=null;toast('ডিলিট হয়েছে','ok');back()}
+async function clearVault(){
+  if(!await ask('ভল্ট খালি করবে?','ভল্টের সব ফাইল চিরতরে মুছে যাবে। এটা আর ফেরানো যাবে না।','মুছে ফেলো',true))return;
+  await dbClear(st('vault'));[...MC.keys()].filter(k=>k.startsWith(st('vault'))).forEach(k=>MC.delete(k));toast('ভল্ট খালি করা হয়েছে','ok');if(curTab==='vault')renderVault()}
+
+/* =========================================================
+   Notes tab
+   ========================================================= */
+let nTok=0,NI=[],curNote=null;
+const dNotes=debounce(()=>renderNotes(),140);
+async function renderNotes(){
+  const tok=++nTok,s=st('notes');let recs;try{recs=await dbAll(s)}catch(e){recs=[]}
+  recs.sort((a,b)=>b.updatedAt-a.updatedAt);const items=[];
+  for(const r of recs){const key=s+r.id;let m=MC.get(key);if(!m){try{m=await openJ(r.data);MC.set(key,m)}catch(e){continue}}items.push({id:r.id,updatedAt:r.updatedAt,...m})}
+  if(tok!==nTok)return;NI=items;
+  const q=($('#nSearch').value||'').trim().toLowerCase(),list=items.filter(n=>((n.title||'')+' '+(n.body||'')).toLowerCase().includes(q));
+  $('#nList').innerHTML=list.length?list.map((n,i)=>{const v=n.kind==='voice';
+    return '<div class="row click" style="--i:'+Math.min(i,12)+';align-items:'+(v?'center':'flex-start')+'" onclick="openNote(\''+n.id+'\')"><div class="ib'+(v?' e':'')+'">'+(v?E3('mic',34):I('note',20))+'</div><div class="grow"><div class="nm">'+esc(n.title||'শিরোনামহীন')+'</div>'+(v?'<div class="sb">ভয়েস নোট • '+fmtDur(n.dur||0)+'</div>':'<div class="npv">'+esc((n.body||'').slice(0,140)||'কোনো লেখা নেই')+'</div>'+tagsHtml(n.body)+'<div class="sb">'+fmtDT(n.updatedAt)+'</div>')+'</div></div>'}).join('')
+    :(items.length?empty('search','কোনো নোট পাওয়া যায়নি','অন্য শব্দে খুঁজে দেখো'):empty('note','এখনো কোনো নোট নেই','ওপরের বাটনে চেপে প্রথম নোটটা লেখো'))}
+function openNote(id){
+  {const nn=id?NI.find(x=>x.id===id):null;if(nn&&nn.kind==='voice'){openVoicePlay(id);return}}
+  curNote=id;const n=id?NI.find(x=>x.id===id):null;
+  $('#ntTitle').value=n?n.title:'';$('#ntBody').value=n?n.body:'';$('#noteHd').textContent=n?'নোট এডিট':'নতুন নোট';$('#noteDel').hidden=!n;sub('note')}
+async function saveNote(){
+  let title=$('#ntTitle').value.trim();const body=$('#ntBody').value;
+  if(!title&&!body.trim())return toast('খালি নোট সেভ হবে না','err');
+  if(!title)title=(body.split('\n').find(l=>l.trim())||'').trim().slice(0,40);
+  const id=curNote||Date.now().toString(36)+Math.random().toString(36).slice(2,7),now=Date.now(),m={title,body};
+  await dbPut(st('notes'),{id,updatedAt:now,data:await sealJ(m)});MC.set(st('notes')+id,m);toast('নোট সেভ হয়েছে','ok');back()}
+async function delNote(){
+  if(!curNote)return;if(!await ask('নোট ডিলিট করবে?','এই নোটটা চিরতরে মুছে যাবে।','ডিলিট',true))return;
+  await dbDel(st('notes'),curNote);MC.delete(st('notes')+curNote);curNote=null;toast('ডিলিট হয়েছে','ok');back()}
+
+/* =========================================================
+   Settings tab
+   ========================================================= */
+const G=t=>'<div class="gt">'+t+'</div>';
+const R=({i,e,t,s,r,on,color})=>'<div class="row'+(on?' click':'')+'"'+(on?' onclick="'+on+'"':'')+'><div class="ib'+(e?' e':'')+'"'+(color?' style="color:'+color+'"':'')+'>'+(e?E3(e,32):I(i))+'</div><div class="grow"><div class="nm"'+(color?' style="color:'+color+'"':'')+'>'+t+'</div>'+(s?'<div class="sb">'+s+'</div>':'')+'</div>'+(r||(on?'<span class="chev">'+I('chev',18)+'</span>':''))+'</div>';
+const SW=(on,fn)=>'<label class="sw"><input type="checkbox" '+(on?'checked':'')+' onchange="'+fn+'"><span></span></label>';
+const SEG=(list,cur,fn)=>'<div class="seg">'+list.map(x=>'<button class="'+(cur===x[0]?'on':'')+'" onclick="'+fn+'(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>';
+function renderSettings(still){
+  const real=MODE==='real',th=lget(K.theme)||'dark',neon=lget(K.neon)==='1',hasPat=!!lget(K.pat),method=(lget(K.method)==='pattern'&&hasPat)?'pattern':'pin';
+  const total=jget(K.intr,[]).length,unseen=Math.max(0,total-(+lget(K.intrSeen)||0)),curBg=lget(K.bg)?null:(lget(K.bgp)||'default');
+  let h=G('প্রোফাইল')+'<div class="card pad"><div class="lbl">তোমার নাম (হেডলাইনে দেখাবে)</div><input class="inp" style="margin:0" id="nameIn" maxlength="24" placeholder="যেমন: রাহুল" value="'+esc(lget(K.name)||'')+'" oninput="setName(this.value)"></div>';
+  h+=G('স্মার্ট')+R({i:'sparkle',e:'sparkle',t:'স্মার্ট কমান্ড',s:'লিখে বললেই কাজ হয়ে যাবে — অফলাইনেও',on:'openCmd()'})+(real?R({i:'bolt',e:'bolt',t:'ইনসাইটস',s:'তোমার ব্যবহারের হিসাব ও চার্ট',on:'openInsights()'})+R({i:'sparkle',t:'স্মার্ট সাজেশন',s:'দরকারি কাজ মনে করিয়ে দেবে',r:SW(lget('alv_sg_off')!=='1','setSg(this.checked)')}):'');
+  h+=G('চেহারা')+R({i:th==='light'?'sun':'moon',t:'থিম',r:SEG([['dark','ডার্ক'],['light','লাইট'],['auto','অটো'],['time','সময়']],th,'setTheme')});
+  h+=R({i:'zap',e:'bolt',t:'নিয়ন লাইট মোড',s:'উজ্জ্বল নিয়ন রঙ ও গ্লো',r:SW(neon,'setNeon(this.checked)')});
+  h+='<div class="card pad"><div class="lbl">ওয়ালপেপার</div><div class="wps">'+WP.map(w=>'<button class="wp'+(w.id===curBg?' on':'')+'" style="background:'+w.css+'" onclick="pickWp(\''+w.id+'\')"></button>').join('')+'</div>'+
+    '<div class="two"><button class="btn ghost" onclick="$(\'#bgIn\').click()">'+I('image',18)+' নিজের ছবি</button><button class="btn ghost" onclick="resetBg()">'+I('refresh',18)+' ডিফল্ট</button></div></div>';
+  if(real){
+    h+=G('সুরক্ষা')+R({i:'shield',e:'shield',t:'সিকিউরিটি স্কোর',s:'তোমার সুরক্ষা কতটা শক্ত দেখো',on:'openScore()'});
+    if(hasPat){h+=R({i:'grid',t:'আনলক পদ্ধতি',r:SEG([['pin','PIN'],['pattern','প্যাটার্ন']],method,'setMethod')});
+      h+=R({i:'grid',t:'প্যাটার্ন পরিবর্তন',on:'openPatSetup()'})+R({i:'trash',t:'প্যাটার্ন মুছে ফেলো',on:'removePattern()',color:'var(--danger)'})}
+    else h+=R({i:'grid',e:'lock',t:'প্যাটার্ন লক সেট করো',s:'PIN-এর বদলে প্যাটার্ন এঁকে আনলক',on:'openPatSetup()'});
+    h+=R({i:'key',e:'key',t:'PIN পরিবর্তন করো',on:'openChange()'});
+    h+=R({i:'mask',e:'face',t:'ফেক PIN',s:lget(K.decoy)?'চালু আছে':'সেট করা নেই — এটা দিলে খালি নকল ভল্ট খুলবে',on:'openFake()'});
+    h+=R({i:'shield',e:'shield',t:'ইনট্রুডার লগ',s:total?bn(total)+'টি ভুল চেষ্টা জমা আছে':'কোনো ভুল চেষ্টা নেই',on:'openIntr()',r:(unseen?'<span class="bdg">'+bn(unseen)+' নতুন</span>':'')+'<span class="chev">'+I('chev',18)+'</span>'})}
+  h+=G('অনুভূতি')+R({i:'vol',t:'কিপ্যাড সাউন্ড',s:'প্রতিটা ট্যাপে নরম ক্লিক শব্দ',r:SW(lget(K.sound)!=='0','setSound(this.checked)')});
+  h+=R({i:'phone',t:'ভাইব্রেশন',s:'ট্যাপ ও ভুল PIN-এ হালকা কাঁপুনি',r:SW(lget(K.vibe)!=='0','setVibe(this.checked)')});
+  h+=G('AI সহকারী')+R({i:'sparkle',e:'sparkle',t:'AI সহকারী',s:lget(K.ai)?'চালু আছে • '+(AI_MODELS.find(m=>m[0]===aiModel())||AI_MODELS[0])[1]:'নিজের API কী দিলে চালু হবে',on:'aiSetup()'});
+  h+=G('ডেটা');
+  if(real)h+=R({i:'down',t:'ব্যাকআপ তৈরি করো',s:'ভল্ট, নোট ও সেটিংস এক ফাইলে সেভ',on:'doBackup()'})+R({i:'up',t:'ব্যাকআপ থেকে রিস্টোর',s:'আগের ব্যাকআপ ফাইল বসাও',on:'$(\'#restoreIn\').click()'});
+  h+=R({i:'trash',t:'ভল্ট খালি করো',on:'clearVault()',color:'var(--danger)'});
+  h+=G('সম্পর্কে')+(isStandalone()?'':R({i:'down',e:'photo',t:'ফোনে ইনস্টল করো',s:deferredInstall?'এক ট্যাপে অ্যাপ হিসেবে ইনস্টল হবে':'আইকন, ফুল স্ক্রিন ও অফলাইন চালানোর জন্য',on:'installApp()'}))+R({i:'shield',t:'App Locker & Vault',s:'ব্রাউজার ডেমো • সংস্করণ ৯.১'});
+  const b=$('#setBody');b.className=still?'still':'';b.innerHTML=h}
+function setSound(on){lset(K.sound,on?'1':'0');if(on)tick()}
+function setVibe(on){lset(K.vibe,on?'1':'0');if(on&&navigator.vibrate)navigator.vibrate(20)}
+function setMethod(m){if(m==='pattern'&&!lget(K.pat))return;lset(K.method,m);renderSettings(true)}
+async function removePattern(){if(!await ask('প্যাটার্ন মুছবে?','প্যাটার্ন লক বন্ধ হয়ে যাবে, শুধু PIN দিয়ে খুলবে।','মুছে ফেলো',true))return;ldel(K.pat);lset(K.method,'pin');renderSettings(true);toast('প্যাটার্ন মুছে গেছে','ok')}
+
+/* pattern setup */
+let PS=null,pStep=0,pFirst=null;
+function openPatSetup(){if(MODE!=='real')return;pStep=0;pFirst=null;$('#patMsg').textContent='নতুন প্যাটার্ন আঁকো (অন্তত ৪টি ডট)';sub('patsetup');if(!PS)PS=makePattern($('#patSetPad'),patSetDone);PS.reset()}
+async function patSetDone(seq){
+  const msg=$('#patMsg');
+  if(seq.length<4){PS.state('err');msg.textContent='অন্তত ৪টি ডট যুক্ত করো';setTimeout(()=>PS.reset(),700);return}
+  if(pStep===0){pFirst=seq.join('');pStep=1;PS.state('ok');msg.textContent='নিশ্চিত করতে আবার আঁকো';setTimeout(()=>PS.reset(),520)}
+  else if(seq.join('')===pFirst){lset(K.pat,await sha256('pattern:'+pFirst));lset(K.method,'pattern');PS.state('ok');toast('প্যাটার্ন লক চালু হয়েছে','ok');setTimeout(back,450)}
+  else{PS.state('err');pStep=0;pFirst=null;msg.textContent='মেলেনি — নতুন করে শুরু করো';setTimeout(()=>PS.reset(),720)}}
+
+/* change PIN */
+function openChange(){if(MODE!=='real')return;['cpOld','cpNew','cpNew2'].forEach(i=>{$('#'+i).value=''});sub('changepin')}
+async function doChangePin(){
+  const o=$('#cpOld').value,n=$('#cpNew').value,c=$('#cpNew2').value;
+  if(await sha256(o)!==lget(K.pin))return toast('বর্তমান PIN ভুল','err');
+  if(!/^\d{4,8}$/.test(n))return toast('নতুন PIN ৪–৮ ডিজিটের হতে হবে','err');
+  if(n!==c)return toast('নতুন PIN দুটো মিলছে না','err');
+  const dh=lget(K.decoy);
+  if(dh){if(n.length!==+lget(K.decoyLen))return toast('ফেক PIN ('+bn(lget(K.decoyLen))+' ডিজিট)-এর সমান দৈর্ঘ্য লাগবে — আগে ফেক PIN বদলাও','err');
+    if(await sha256(n)===dh)return toast('আসল PIN আর ফেক PIN এক হতে পারবে না','err')}
+  lset(K.pin,await sha256(n));lset(K.pinLen,n.length);weakC=null;toast('PIN বদলে গেছে','ok');back()}
+
+/* fake PIN */
+function openFake(){if(MODE!=='real')return;
+  const has=!!lget(K.decoy);
+  $('#fkState').innerHTML=has?'<div class="note ok">'+I('check',18)+'<div>ফেক PIN চালু আছে। এটা দিলে একটা আলাদা, খালি নকল ভল্ট খুলবে — তোমার আসল ফাইল নিরাপদ থাকবে।</div></div>'
+    :'<div class="note">'+I('mask',18)+'<div>কেউ জোর করে PIN চাইলে এই ফেক PIN দাও — একটা খালি নকল ভল্ট খুলবে। এটা আসল PIN-এর সমান ('+bn(lget(K.pinLen)||4)+' ডিজিট) হতে হবে।</div></div>';
+  $('#fkRemove').hidden=!has;$('#fkPin').value=$('#fkPin2').value='';sub('fake')}
+async function saveFake(){
+  const p=$('#fkPin').value,c=$('#fkPin2').value,L=+lget(K.pinLen)||4;
+  if(!/^\d+$/.test(p)||p.length!==L)return toast('ফেক PIN ঠিক '+bn(L)+' ডিজিটের হতে হবে','err');
+  if(p!==c)return toast('PIN দুটো মিলছে না','err');
+  if(await sha256(p)===lget(K.pin))return toast('আসল PIN-এর সমান হতে পারবে না','err');
+  lset(K.decoy,await sha256(p));lset(K.decoyLen,L);mk('decoy');toast('ফেক PIN চালু হয়েছে','ok');back()}
+async function removeFake(){
+  if(!await ask('ফেক PIN মুছবে?','নকল ভল্টের সব ডেটাও মুছে যাবে।','মুছে ফেলো',true))return;
+  ldel(K.decoy);ldel(K.decoyLen);ldel('alv_d_locked_apps');ldel(K.mkd);delete KC.decoy;
+  await dbClear('d_vault');await dbClear('d_notes');toast('ফেক PIN মুছে গেছে','ok');back()}
+
+/* intruder log */
+function openIntr(){if(MODE!=='real')return;
+  const l=jget(K.intr,[]);lset(K.intrSeen,l.length);
+  $('#intrList').innerHTML=l.length?l.map((e,i)=>'<div class="row" style="--i:'+Math.min(i,12)+'"><div class="ib" style="color:var(--danger)">'+I(e.k==='pattern'?'grid':'key')+'</div><div class="grow"><div class="nm">ভুল '+(e.k==='pattern'?'প্যাটার্ন':'PIN')+' দেওয়া হয়েছে</div><div class="sb">'+fmtDT(e.t)+'</div></div></div>').join('')
+    :empty('shield','কোনো অনুপ্রবেশের চেষ্টা নেই','কেউ ভুল PIN বা প্যাটার্ন দিলে তারিখ ও সময়সহ এখানে জমা হবে');
+  $('#intrClear').hidden=!l.length;sub('intr')}
+async function clearIntr(){if(!await ask('লগ মুছবে?','ইনট্রুডার লগের সব এন্ট্রি মুছে যাবে।','মুছে ফেলো',true))return;lset(K.intr,'[]');lset(K.intrSeen,0);openIntr()}
+
+/* backup / restore */
+const ser=o=>o instanceof ArrayBuffer?{$b:b64(o)}:ArrayBuffer.isView(o)?{$u:b64(o.buffer.slice(o.byteOffset,o.byteOffset+o.byteLength))}:Array.isArray(o)?o.map(ser):(o&&typeof o==='object')?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,ser(v)])):o;
+const des=o=>Array.isArray(o)?o.map(des):(o&&typeof o==='object')?('$b' in o?unb64(o.$b):('$u' in o?new Uint8Array(unb64(o.$u)):Object.fromEntries(Object.entries(o).map(([k,v])=>[k,des(v)])))):o;
+async function doBackup(){if(MODE!=='real')return;
+  try{toast('ব্যাকআপ তৈরি হচ্ছে…','',60000);
+    const ls={};lkeys().filter(k=>k.startsWith('alv_')&&k!==K.fails&&k!==K.lockout&&k!==K.ai).forEach(k=>{ls[k]=lget(k)});
+    const db={};for(const s of STORES)db[s]=(await dbAll(s)).map(ser);
+    const blob=new Blob([JSON.stringify({app:'alv',v:6,at:Date.now(),ls,db})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='AppLockerVault-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+    lset(K.lastBackup,Date.now());toast('ব্যাকআপ ফাইল নামানো হচ্ছে — নিরাপদ জায়গায় রেখো','ok',3800)}
+  catch(e){console.error(e);toast('ব্যাকআপ তৈরি করা যায়নি (ফাইল অনেক বড় হতে পারে)','err')}}
+async function doRestore(f){
+  if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.app!=='alv'||!j.ls||!j.db)throw new Error('bad');
+    if(!await ask('ব্যাকআপ রিস্টোর করবে?','বর্তমান সব ডেটা মুছে এই ব্যাকআপের ডেটা বসানো হবে। তারপর ব্যাকআপের PIN দিয়েই আনলক করতে হবে।','রিস্টোর করো',true))return;
+    toast('রিস্টোর হচ্ছে…','',60000);
+    for(const s of STORES)await dbClear(s);lkeys().filter(k=>k.startsWith('alv_')).forEach(ldel);
+    Object.entries(j.ls).forEach(([k,v])=>lset(k,v));
+    for(const s of STORES)for(const r of(j.db[s]||[]))await dbPut(s,des(r));
+    toast('রিস্টোর সম্পন্ন — অ্যাপ রিস্টার্ট হচ্ছে','ok');setTimeout(()=>location.reload(),900)}
+  catch(e){console.error(e);toast('এই ফাইলটা সঠিক ব্যাকআপ নয়','err')}}
+
+
+/* =========================================================
+   AI assistant (user's own Anthropic API key, streaming)
+   ========================================================= */
+const AI_MODELS=[['claude-haiku-5-5','দ্রুত ও সস্তা'],['claude-sonnet-5-5','বেশি বুদ্ধিমান']];
+const AI_SYS="You are the built-in assistant of a private mobile app called 'App Locker & Vault' (features: app lock, encrypted vault for photos/videos/documents, encrypted notes, PIN, pattern and fake PIN, intruder log, backup). Reply in the same language the user writes in; if unclear, reply in Bengali. Keep answers short, clear and easy to read on a phone. You cannot see the user's vault, notes or files, and you must never ask the user to share passwords or PINs.";
+const AI_SUGS=['একটা শক্তিশালী PIN কীভাবে বানাব?','ছবি ও ফাইল নিরাপদে রাখার কিছু টিপস দাও','এই অ্যাপের ফিচারগুলো সহজে বুঝিয়ে বলো','একটা ছোট ব্যক্তিগত ডায়েরির নোট লিখতে সাহায্য করো'];
+let aiMsgs=[],aiBusy=false,aiAbort=null,aiEdit=false,aiKeyCache=null;
+const aiModel=()=>lget(K.aiModel)||AI_MODELS[0][0];
+async function aiGetKey(){if(aiKeyCache)return aiKeyCache;const v=lget(K.ai);if(!v)return null;try{aiKeyCache=(await openJ(des(JSON.parse(v)),'real')).k;return aiKeyCache}catch(e){return null}}
+async function aiStoreKey(k){mk('real');lset(K.ai,JSON.stringify(ser(await sealJ({k},'real'))));aiKeyCache=k}
+function mdLite(t){
+  const blocks=[];let h=String(t).replace(/```[\w-]*\n?([\s\S]*?)```/g,(m,c)=>{blocks.push(c.replace(/\n$/,''));return '\u0000'+(blocks.length-1)+'\u0000'});
+  h=esc(h).replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/^(\s*)[-*] /gm,'$1• ').replace(/^#{1,4} (.*)$/gm,'<b>$1</b>').replace(/\n/g,'<br>');
+  return h.replace(/\u0000(\d+)\u0000/g,(m,i)=>'<pre>'+esc(blocks[+i])+'</pre>')}
+function aiFriendly(e){
+  if(e&&e.name==='AbortError')return null;
+  const m=String(e&&e.message||e);
+  if(/Failed to fetch|NetworkError|Load failed/i.test(m))return 'সংযোগ হয়নি — ইন্টারনেট চালু আছে কিনা দেখো। (ব্রাউজার এই ফাইল থেকে API কল আটকালেও এমন হতে পারে)';
+  return m}
+function aiSetup(){aiEdit=true;tab('ai')}
+function aiSetupHTML(){
+  const has=!!lget(K.ai),cur=aiModel();
+  return '<div class="aihero"><div class="orb3">'+E3('sparkle',76)+'</div><h2 class="mid">AI সহকারী চালু করো</h2><p class="sub" style="margin-bottom:0">যেকোনো প্রশ্ন, লেখা বা অনুবাদে সাহায্য পাবে</p></div>'+
+  '<div class="note">'+I('alert',18)+'<div>এর জন্য তোমার নিজের Anthropic API কী লাগবে (console.anthropic.com → API Keys থেকে বানাতে হয়)। প্রতিটা প্রশ্নে সামান্য খরচ হয়, আর ইন্টারনেট লাগে।</div></div>'+
+  '<div class="note ok">'+I('shield',18)+'<div>শুধু তোমার লেখা প্রশ্নটুকু Anthropic-এর সার্ভারে যায়। ভল্ট, নোট বা ফাইলের কিছুই কখনো পাঠানো হয় না। কী শুধু এই ফোনে সেভ থাকে, আর চ্যাট লক করলেই মুছে যায়।</div></div>'+
+  '<div class="card pad"><div class="lbl">API কী</div><input class="inp" id="aiKeyIn" type="password" autocomplete="off" placeholder="'+(has?'••••••••  (খালি রাখলে আগের কী-ই থাকবে)':'sk-ant-…')+'">'+
+  '<div class="lbl">মডেল</div>'+SEG(AI_MODELS.map(m=>[m[0],m[1]]),cur,'aiPickModel')+
+  '<div style="height:14px"></div><button class="btn primary" onclick="aiSaveKey()">'+I('check',18)+' যাচাই করে সেভ করো</button>'+
+  (has?'<div class="two"><button class="btn ghost" onclick="aiEdit=false;renderAI()">চ্যাটে ফিরো</button><button class="btn danger" onclick="aiRemoveKey()">কী মুছো</button></div>':'')+'</div>'}
+function aiPickModel(m){const v=($('#aiKeyIn')||{}).value||'';lset(K.aiModel,m);renderAI();const i=$('#aiKeyIn');if(i)i.value=v}
+async function aiSaveKey(){
+  const input=$('#aiKeyIn').value.trim(),had=!!lget(K.ai);
+  if(!input){if(had){aiEdit=false;renderAI();toast('সেটিংস সেভ হয়েছে','ok');return}return toast('API কী বসাও','err')}
+  if(!/^sk-/.test(input))return toast('এটা সঠিক API কী মনে হচ্ছে না — "sk-ant-" দিয়ে শুরু হয়','err');
+  toast('যাচাই হচ্ছে…','',20000);
+  try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':input,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:aiModel(),max_tokens:8,messages:[{role:'user',content:'hi'}]})});
+    if(r.status===401||r.status===403){toast('API কী ঠিক নয় বা অনুমতি নেই','err');return}
+    if(!r.ok){let m='ত্রুটি ('+r.status+')';try{m=(await r.json()).error.message||m}catch(e){}toast(m,'err',5000);return}
+    await aiStoreKey(input);aiEdit=false;renderAI();toast('AI সহকারী চালু হয়েছে','ok')}
+  catch(e){
+    if(await ask('যাচাই করা যায়নি',esc(aiFriendly(e)||'')+'<br><br>তবুও কী-টা সেভ করে রাখবে?','সেভ করো')){await aiStoreKey(input);aiEdit=false;renderAI();toast('কী সেভ হয়েছে','ok')}}}
+async function aiRemoveKey(){
+  if(!await ask('API কী মুছবে?','এই ফোন থেকে কী মুছে যাবে। AI ব্যবহার করতে আবার কী বসাতে হবে।','মুছে ফেলো',true))return;
+  ldel(K.ai);aiKeyCache=null;aiMsgs=[];aiEdit=false;renderAI();toast('কী মুছে গেছে','ok')}
+function renderAI(){
+  const p=$('#p-ai');
+  if(!lget(K.ai)||aiEdit){p.style.overflowY='auto';p.innerHTML=aiSetupHTML();return}
+  p.style.overflowY='';
+  p.innerHTML='<div class="aihd"><div class="grow"><div class="nm">AI সহকারী</div><div class="sb">'+(AI_MODELS.find(m=>m[0]===aiModel())||AI_MODELS[0])[1]+'</div></div>'+
+   '<button class="iconbtn" onclick="aiNew()">'+I('refresh',19)+'</button><button class="iconbtn" onclick="aiSetup()">'+I('sliders',19)+'</button></div>'+
+   '<div class="msgs" id="aiMsgs"></div>'+
+   '<div class="composer"><textarea class="inp" id="aiIn" rows="1" placeholder="কিছু জিজ্ঞেস করো…" oninput="aiGrow(this)" onkeydown="aiKey(event)"></textarea><button class="send" id="aiSend" onclick="aiSendClick()">'+I('send',21)+'</button></div>';
+  renderMsgs(true);setSendState()}
+function renderMsgs(scroll){
+  const box=$('#aiMsgs');if(!box)return;
+  if(!aiMsgs.length){box.innerHTML='<div class="aihero"><div class="orb3">'+E3('sparkle',76)+'</div><h2 class="mid">কীভাবে সাহায্য করতে পারি?</h2></div>'+AI_SUGS.map((t,i)=>'<button class="sug" style="--i:'+i+'" onclick="aiSendText(AI_SUGS['+i+'])">'+I('sparkle',18)+'<span>'+esc(t)+'</span></button>').join('');return}
+  box.innerHTML=aiMsgs.map((m,i)=>{
+    if(m.role==='user')return '<div class="msg u"><div class="bub">'+esc(m.content).replace(/\n/g,'<br>')+'</div></div>';
+    const live=aiBusy&&i===aiMsgs.length-1;
+    if(m.err)return '<div class="msg a err"><div class="bub">'+esc(m.err)+'<br><button class="btn ghost sm" style="margin-top:8px" onclick="aiRetry()">'+I('refresh',16)+' আবার চেষ্টা</button></div></div>';
+    return '<div class="msg a"><div class="bub"'+(live?' id="aiLive"':'')+'>'+(m.content?mdLite(m.content):'<span class="typing"><i></i><i></i><i></i></span>')+'</div>'+(!live&&m.content?'<button class="cpb" onclick="aiCopy('+i+')">'+I('copy',16)+'</button>':'')+'</div>'}).join('');
+  if(scroll)box.scrollTop=box.scrollHeight}
+function updateLive(){
+  const el=$('#aiLive'),box=$('#aiMsgs'),last=aiMsgs[aiMsgs.length-1];if(!el||!last)return;
+  const stick=box.scrollHeight-box.scrollTop-box.clientHeight<90;
+  el.innerHTML=last.content?mdLite(last.content):'<span class="typing"><i></i><i></i><i></i></span>';if(stick)box.scrollTop=box.scrollHeight}
+function setSendState(){const b=$('#aiSend');if(b)b.innerHTML=I(aiBusy?'stop':'send',21)}
+function aiGrow(el){el.style.height='auto';el.style.height=Math.min(120,el.scrollHeight)+'px'}
+function aiKey(e){if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();aiSendClick()}}
+function aiSendClick(){if(aiBusy){if(aiAbort)aiAbort.abort();return}const i=$('#aiIn');if(!i)return;const t=i.value;i.value='';aiGrow(i);aiSendText(t)}
+function aiNew(){if(aiAbort)try{aiAbort.abort()}catch(e){}aiMsgs=[];aiBusy=false;renderAI()}
+function aiRetry(){const last=aiMsgs[aiMsgs.length-1];if(last&&last.err)aiMsgs.pop();const u=aiMsgs.pop();if(u)aiSendText(u.content)}
+async function aiCopy(i){try{await navigator.clipboard.writeText(aiMsgs[i].content);toast('কপি হয়েছে','ok',1400)}catch(e){toast('কপি করা যায়নি','err')}}
+async function aiSendText(text){
+  text=(text||'').trim();if(!text||aiBusy)return;
+  const key=await aiGetKey();if(!key){aiEdit=true;renderAI();return}
+  aiMsgs.push({role:'user',content:text});const bot={role:'assistant',content:''};aiMsgs.push(bot);aiBusy=true;renderMsgs(true);setSendState();
+  const hist=aiMsgs.slice(0,-1).filter(m=>!m.err&&m.content).slice(-20).map(m=>({role:m.role,content:m.content}));while(hist.length&&hist[0].role!=='user')hist.shift();
+  aiAbort=new AbortController();
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:aiAbort.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:aiModel(),max_tokens:1500,stream:true,system:AI_SYS,messages:hist})});
+    if(!r.ok){let m='ত্রুটি ('+r.status+')';try{m=(await r.json()).error.message||m}catch(e){}throw new Error(r.status===401?'API কী ঠিক নয় — সেটিংস থেকে কী বদলাও':m)}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+      while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line.startsWith('data:'))continue;
+        const d=line.slice(5).trim();if(!d||d==='[DONE]')continue;let ev;try{ev=JSON.parse(d)}catch(x){continue}
+        if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.type==='text_delta'){bot.content+=ev.delta.text;updateLive()}
+        else if(ev.type==='error')throw new Error((ev.error&&ev.error.message)||'ত্রুটি হয়েছে')}}
+    if(!bot.content)bot.content='(কোনো উত্তর আসেনি)'}
+  catch(e){const f=aiFriendly(e);if(f){bot.err=f;if(bot.content){bot.content=''}}else if(!bot.content){aiMsgs.pop();aiMsgs.pop();}}
+  finally{aiBusy=false;aiAbort=null;if($('#aiMsgs')){renderMsgs(true);setSendState()}}}
+
+/* =========================================================
+   secure camera
+   ========================================================= */
+const VID_MIMES=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
+const AUD_MIMES=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'];
+const pickMime=l=>{for(const m of l){try{if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m}catch(e){}}return ''};
+const extOf=m=>/mp4/.test(m)?'mp4':/ogg/.test(m)?'ogg':'webm';
+const stamp=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())};
+let camStream=null,camFacing='environment',camKind='photo',camRec=null,camChunks=[],camT0=0,camTI=null,camShots=0,camMime='';
+function stopStream(s){if(s)s.getTracks().forEach(t=>t.stop())}
+function closeMedia(){try{if(camRec&&camRec.state==='recording'){camRec.onstop=null;camRec.stop()}}catch(e){}camRec=null;clearInterval(camTI);stopStream(camStream);camStream=null;
+  try{if(vRec&&vRec.state==='recording'){vRec.onstop=null;vRec.stop()}}catch(e){}vRec=null;stopStream(vStream);vStream=null;cancelAnimationFrame(vRaf);try{if(vAC)vAC.close()}catch(e){}vAC=null}
+let camFrom='vault',voiceFrom='notes';
+async function openCam(){camFrom=curTab==='applock'?'applock':'vault';camShots=0;camKind='photo';camRec=null;$('#cmPhoto').classList.add('on');$('#cmVideo').classList.remove('on');$('#shutter').classList.remove('rec');$('#camTimer').hidden=true;updCamCount();show('cam');await startCam()}
+function updCamCount(){$('#camCount').textContent=camShots?bn(camShots)+'টি\nভল্টে':''}
+function camMsg(html){const m=$('#camMsg');if(!html){m.hidden=true;return}m.innerHTML=html;m.hidden=false}
+async function startCam(){
+  stopStream(camStream);camStream=null;camMsg('');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('এই ব্রাউজারে লাইভ ক্যামেরা পাওয়া যায়নি।<br><button class="btn primary sm" onclick="camFallback()">ফোনের ক্যামেরা অ্যাপ দিয়ে তোলো</button><br><small style="color:#aab">(ওই অ্যাপ কিছু ফোনে গ্যালারিতেও কপি রাখতে পারে)</small>');return}
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing,width:{ideal:1920}},audio:camKind==='video'});
+    const v=$('#camV');v.srcObject=camStream;v.style.transform=camFacing==='user'?'scaleX(-1)':'';v.play().catch(()=>{})}
+  catch(e){camMsg('ক্যামেরা চালু করা যায়নি — ব্রাউজারে ক্যামেরার অনুমতি দাও।<br><button class="btn primary sm" onclick="startCam()">আবার চেষ্টা</button><br><button class="btn ghost sm" onclick="camFallback()">ক্যামেরা অ্যাপ দিয়ে তোলো</button>')}}
+function camFallback(){const i=$('#capIn');i.accept=camKind==='video'?'video/*':'image/*';i.click()}
+async function flipCam(){if(camRec&&camRec.state==='recording')return toast('রেকর্ডিং চলার সময় ক্যামেরা বদলানো যায় না','err');camFacing=camFacing==='user'?'environment':'user';await startCam()}
+async function camMode(k){if(camRec&&camRec.state==='recording')return;camKind=k;$('#cmPhoto').classList.toggle('on',k==='photo');$('#cmVideo').classList.toggle('on',k==='video');await startCam()}
+async function shutter(){
+  if(!camStream)return toast('ক্যামেরা চালু নেই','err');
+  if(camKind==='photo'){
+    const v=$('#camV');if(!v.videoWidth)return toast('একটু অপেক্ষা করো…','err',1200);
+    const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');
+    if(camFacing==='user'){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,0,0);
+    const fl=$('#camFlash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
+    if(!blob)return toast('ছবি তোলা যায়নি','err');
+    await addFiles([new File([blob],'IMG_'+stamp()+'.jpg',{type:'image/jpeg'})],true);camShots++;updCamCount();return}
+  if(camRec&&camRec.state==='recording'){camRec.stop();return}
+  camChunks=[];camMime=pickMime(VID_MIMES);
+  try{camRec=new MediaRecorder(camStream,camMime?{mimeType:camMime}:undefined)}catch(e){return toast('এই ব্রাউজারে ভিডিও রেকর্ড চলে না','err')}
+  camRec.ondataavailable=e=>{if(e.data&&e.data.size)camChunks.push(e.data)};
+  camRec.onstop=async()=>{clearInterval(camTI);$('#camTimer').hidden=true;$('#shutter').classList.remove('rec');
+    const mime=camRec.mimeType||camMime||'video/webm',blob=new Blob(camChunks,{type:mime.split(';')[0]});camRec=null;
+    if(blob.size){await addFiles([new File([blob],'VID_'+stamp()+'.'+extOf(mime),{type:mime.split(';')[0]})],true);camShots++;updCamCount()}};
+  camRec.start(300);camT0=Date.now();$('#shutter').classList.add('rec');$('#camTimer').hidden=false;$('#camTimer').textContent=bn('00:00');
+  camTI=setInterval(()=>{const s=Math.floor((Date.now()-camT0)/1000);$('#camTimer').textContent=bn(pad(Math.floor(s/60))+':'+pad(s%60))},500)}
+function closeCam(){closeMedia();curTab=camFrom;back()}
+
+/* =========================================================
+   voice notes
+   ========================================================= */
+let vRec=null,vStream=null,vChunks=[],vT0=0,vTI=null,vBlob=null,vDur=0,vAC=null,vAn=null,vRaf=0,vMime='',vUrl=null;
+const fmtDur=s=>bn(pad(Math.floor(s/60))+':'+pad(Math.floor(s%60)));
+function drawWave(on){
+  const c=$('#vWave');if(!c)return;const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  const n=28,w=c.width/n,data=new Uint8Array(vAn?vAn.frequencyBinCount:0);if(vAn&&on)vAn.getByteFrequencyData(data);
+  const g=x.createLinearGradient(0,0,c.width,0);g.addColorStop(0,'#c084fc');g.addColorStop(1,'#5b6cff');x.fillStyle=g;
+  for(let i=0;i<n;i++){const v=on&&data.length?data[Math.floor(i*data.length/n)]/255:0,h=Math.max(6,v*c.height*.95),px=i*w+w*.18;
+    x.beginPath();if(x.roundRect)x.roundRect(px,(c.height-h)/2,w*.64,h,8);else x.rect(px,(c.height-h)/2,w*.64,h);x.fill()}
+  if(on)vRaf=requestAnimationFrame(()=>drawWave(true))}
+function openVoice(){voiceFrom=curTab==='applock'?'applock':'notes';voiceReset();show('voice')}
+function voiceReset(){
+  closeMedia();vBlob=null;vDur=0;clearInterval(vTI);if(vUrl){URL.revokeObjectURL(vUrl);vUrl=null}
+  $('#vAfter').hidden=true;$('#vAudio').removeAttribute('src');$('#vTitle').value='';$('#vTime').textContent=bn('00:00');
+  $('#recBtn').classList.remove('rec');$('#recBtn').hidden=false;$('#vHint').textContent='রেকর্ড শুরু করতে বাটনে চাপো';drawWave(false)}
+async function voiceToggle(){
+  if(vRec&&vRec.state==='recording'){vRec.stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!window.MediaRecorder)return toast('এই ব্রাউজারে ভয়েস রেকর্ড চলে না','err');
+  try{vStream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return toast('মাইক্রোফোনের অনুমতি দাও','err')}
+  vChunks=[];vMime=pickMime(AUD_MIMES);
+  try{vRec=new MediaRecorder(vStream,vMime?{mimeType:vMime}:undefined)}catch(e){stopStream(vStream);return toast('রেকর্ডার চালু করা যায়নি','err')}
+  vRec.ondataavailable=e=>{if(e.data&&e.data.size)vChunks.push(e.data)};
+  vRec.onstop=()=>{clearInterval(vTI);cancelAnimationFrame(vRaf);vDur=Math.max(1,Math.round((Date.now()-vT0)/1000));
+    const mime=(vRec&&vRec.mimeType)||vMime||'audio/webm';vBlob=new Blob(vChunks,{type:mime.split(';')[0]});
+    stopStream(vStream);vStream=null;try{if(vAC)vAC.close()}catch(e){}vAC=null;vAn=null;vRec=null;drawWave(false);
+    $('#recBtn').classList.remove('rec');$('#recBtn').hidden=true;$('#vHint').textContent='শুনে দেখো, তারপর সেভ করো';
+    vUrl=URL.createObjectURL(vBlob);$('#vAudio').src=vUrl;$('#vAfter').hidden=false};
+  try{vAC=new(window.AudioContext||window.webkitAudioContext)();const src=vAC.createMediaStreamSource(vStream);vAn=vAC.createAnalyser();vAn.fftSize=128;src.connect(vAn)}catch(e){vAn=null}
+  vRec.start(250);vT0=Date.now();$('#recBtn').classList.add('rec');$('#vHint').textContent='রেকর্ড হচ্ছে… থামাতে আবার চাপো';
+  vTI=setInterval(()=>{$('#vTime').textContent=fmtDur((Date.now()-vT0)/1000)},300);drawWave(true)}
+async function voiceSave(){
+  if(!vBlob)return;const title=$('#vTitle').value.trim()||'ভয়েস নোট '+bn(pad(new Date().getDate())+'/'+pad(new Date().getMonth()+1)+' '+pad(new Date().getHours())+':'+pad(new Date().getMinutes()));
+  try{const buf=await vBlob.arrayBuffer(),id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),now=Date.now(),meta={title,body:'',kind:'voice',dur:vDur,mime:vBlob.type};
+    await dbPut(st('notes'),{id,updatedAt:now,data:await sealJ(meta),audio:await seal(buf)});MC.set(st('notes')+id,meta);
+    toast('ভয়েস নোট এনক্রিপ্ট হয়ে সেভ হয়েছে','ok');vBlob=null;closeVoice()}
+  catch(e){console.error(e);toast('সেভ করা যায়নি','err')}}
+function closeVoice(){voiceReset();curTab=voiceFrom;back()}
+async function openVoicePlay(id){
+  const n=NI.find(x=>x.id===id);if(!n)return;
+  try{const r=await dbGet(st('notes'),id),buf=await unseal(r.audio);revokePU();PU=URL.createObjectURL(new Blob([buf],{type:n.mime||'audio/webm'}));
+    curNote=id;$('#vpTitle').textContent=n.title||'ভয়েস নোট';$('#vpAudio').src=PU;$('#vpInfo').textContent=fmtDur(n.dur||0)+' • '+fmtDT(n.updatedAt);sub('vplay')}
+  catch(e){console.error(e);toast('ভয়েস নোট খোলা যায়নি','err')}}
+async function delVoice(){
+  if(!curNote)return;if(!await ask('ভয়েস নোট ডিলিট করবে?','এই রেকর্ডিং চিরতরে মুছে যাবে।','ডিলিট',true))return;
+  await dbDel(st('notes'),curNote);MC.delete(st('notes')+curNote);curNote=null;toast('ডিলিট হয়েছে','ok');back()}
+
+/* =========================================================
+   security score
+   ========================================================= */
+const WEAK=['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1212','2580','0852','1004','2000','1122','1313','6969','1010','2001','1357','2468','0123','9876','1230','5683','000000','111111','222222','333333','555555','666666','777777','888888','999999','123456','654321','121212','112233','123123','12345678','00000000','11111111','87654321'];
+let weakC=null;
+async function isWeakPin(){if(weakC!==null)return weakC;const h=lget(K.pin);for(const w of WEAK){if(await sha256(w)===h){weakC=true;return true}}weakC=false;return false}
+async function computeScore(){
+  const L=+lget(K.pinLen)||4,weak=await isWeakPin(),hasPat=!!lget(K.pat),hasFake=!!lget(K.decoy),lb=+lget(K.lastBackup)||0,days=lb?(Date.now()-lb)/864e5:null;
+  const unseen=Math.max(0,jget(K.intr,[]).length-(+lget(K.intrSeen)||0));let pers=null;
+  try{if(navigator.storage&&navigator.storage.persisted)pers=await navigator.storage.persisted()}catch(e){}
+  const lenPts=L>=8?20:L>=7?18:L>=6?16:L>=5?10:5;
+  const items=[
+   {t:'PIN-এর দৈর্ঘ্য',s:bn(L)+' ডিজিটের PIN'+(L<6?' — ৬ বা তার বেশি হলে ভালো':''),pts:lenPts,max:20,ok:L>=6,fix:'openChange()'},
+   {t:'সহজ PIN এড়ানো',s:weak?'তোমার PIN খুব সাধারণ (যেমন ১২৩৪) — বদলাও':'সহজে আন্দাজ করা যায় এমন নয়',pts:weak?0:10,max:10,ok:!weak,fix:'openChange()'},
+   {t:'প্যাটার্ন লক',s:hasPat?'চালু আছে':'চালু করলে আনলক আরও সহজ ও নিরাপদ',pts:hasPat?10:0,max:10,ok:hasPat,fix:'openPatSetup()'},
+   {t:'ফেক PIN',s:hasFake?'চালু আছে':'কেউ জোর করলে নকল ভল্ট দেখানোর জন্য',pts:hasFake?15:0,max:15,ok:hasFake,fix:'openFake()'},
+   {t:'ব্যাকআপ',s:lb?'শেষ ব্যাকআপ: '+fmtDT(lb):'এখনো ব্যাকআপ নেওয়া হয়নি',pts:lb?(days<=30?15:7):0,max:15,ok:!!lb&&days<=30,fix:'fixBackup()'},
+   {t:'এনক্রিপশন',s:SUB?'AES-256 (শক্তিশালী)':'হালকা মানের — এই ব্রাউজারে AES নেই',pts:SUB?15:5,max:15,ok:SUB},
+   {t:'ডেটা সুরক্ষিত স্টোরেজ',s:pers===null?'এই ব্রাউজারে সাপোর্ট নেই':pers?'ব্রাউজার ডেটা নিজে থেকে মুছবে না':'জায়গা কম হলে ব্রাউজার ডেটা মুছে ফেলতে পারে',pts:pers===null?5:pers?10:0,max:10,ok:pers===null||pers,fix:pers===null?null:'persistNow()'},
+   {t:'নতুন ইনট্রুডার সতর্কতা',s:unseen?bn(unseen)+'টি নতুন ভুল চেষ্টা দেখা বাকি':'কোনো নতুন সতর্কতা নেই',pts:unseen?0:5,max:5,ok:!unseen,fix:'openIntr()'}];
+  return{items,total:items.reduce((a,b)=>a+b.pts,0)}}
+const scColor=n=>n<40?'var(--danger)':n<70?'var(--warn)':'var(--ok)';
+const scLabel=n=>n<40?'ঝুঁকিপূর্ণ':n<70?'মোটামুটি':n<90?'ভালো':'চমৎকার';
+async function renderScoreCard(){
+  const box=$('#scoreCard');if(MODE!=='real'){box.innerHTML='';return}
+  const r=await computeScore();if(MODE!=='real')return;
+  box.innerHTML='<div class="row click scorecard" onclick="openScore()"><div class="mini"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" stroke="rgba(124,92,255,.18)"/><circle class="rfg" id="miniFg" cx="22" cy="22" r="18" style="stroke:'+scColor(r.total)+'"/></svg><b>'+bn(r.total)+'</b></div>'+
+    '<div class="grow"><div class="nm">সিকিউরিটি স্কোর</div><div class="sb">'+scLabel(r.total)+' — উন্নত করার উপায় দেখো</div></div>'+E3('shield',34)+'<span class="chev">'+I('chev',18)+'</span></div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=$('#miniFg');if(f)f.style.strokeDashoffset=113.1*(1-r.total/100)}))}
+async function openScore(){if(MODE!=='real')return;
+  show('score');$('#ringFg').style.strokeDashoffset=326.7;$('#scNum').dataset.v=0;$('#scNum').textContent=bn(0);
+  const r=await computeScore(),fg=$('#ringFg');fg.style.stroke=scColor(r.total);
+  setTimeout(()=>{fg.style.strokeDashoffset=326.7*(1-r.total/100);countTo($('#scNum'),r.total)},120);
+  const lb=$('#scLbl');lb.textContent=scLabel(r.total);lb.style.color=scColor(r.total);
+  $('#scList').innerHTML=r.items.map((it,i)=>'<div class="row chk'+(it.fix&&!it.ok?' click':'')+'" style="--i:'+i+'"'+(it.fix&&!it.ok?' onclick="'+it.fix+'"':'')+'><div class="st '+(it.ok?'y':'n')+'">'+I(it.ok?'check':'alert',15)+'</div><div class="grow"><div class="nm">'+it.t+'</div><div class="sb">'+it.s+'</div></div><span class="pts">'+bn(it.pts)+'/'+bn(it.max)+'</span>'+(it.fix&&!it.ok?'<span class="chev">'+I('chev',18)+'</span>':'')+'</div>').join('')}
+async function fixBackup(){await doBackup();openScore()}
+async function persistNow(){try{const ok=await navigator.storage.persist();toast(ok?'ডেটা এখন সুরক্ষিত স্টোরেজে':'ব্রাউজার অনুমতি দেয়নি (অ্যাপ হোম স্ক্রিনে যোগ করলে সহজ হয়)',ok?'ok':'err',3500)}catch(e){toast('এই ব্রাউজারে সম্ভব না','err')}openScore()}
+
+/* =========================================================
+   3D tilt (device orientation + pointer)
+   ========================================================= */
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  addEventListener('deviceorientation',e=>{if(e.gamma==null)return;TX=Math.max(-16,Math.min(16,e.gamma*.5));TY=Math.max(-16,Math.min(16,((e.beta||45)-45)*.35))},{passive:true});
+  addEventListener('pointermove',e=>{TX=((e.clientX/innerWidth)-.5)*28;TY=((e.clientY/innerHeight)-.5)*28},{passive:true});
+  (function tiltLoop(){tx+=(TX-tx)*.1;ty+=(TY-ty)*.1;
+    if(!document.hidden&&(Math.abs(tx-lx)>.08||Math.abs(ty-ly)>.08)){lx=tx;ly=ty;const t='perspective(300px) rotateX('+(-ty).toFixed(1)+'deg) rotateY('+tx.toFixed(1)+'deg)';document.querySelectorAll('.screen.on .e3 svg').forEach(s=>{s.style.transform=t})}
+    requestAnimationFrame(tiltLoop)})()}
+
+/* =========================================================
+   smart layer: suggestions, command palette, insights, smart vault
+   ========================================================= */
+async function loadMetas(store,field){
+  const recs=await dbAll(store),out=[];
+  for(const r of recs){const key=store+r.id;let m=MC.get(key);if(!m){try{m=await openJ(field==='meta'?r.meta:r.data);MC.set(key,m)}catch(e){continue}}out.push({id:r.id,addedAt:r.addedAt,updatedAt:r.updatedAt,...m})}
+  return out}
+const tagsOf=b=>(String(b||'').match(/#[\p{L}\p{N}_]+/gu)||[]).filter((x,i,a)=>a.indexOf(x)===i).slice(0,4);
+const tagsHtml=b=>{const t=tagsOf(b);return t.length?'<div class="tags">'+t.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':''};
+
+/* ---- smart suggestions ---- */
+const SGK='alv_sg_dismiss';
+async function computeSuggestions(){
+  if(MODE!=='real'||lget('alv_sg_off')==='1')return[];
+  const dis=jget(SGK,{}),now=Date.now(),out=[];
+  const add=(id,e,t,s,label,fn)=>{if((dis[id]||0)<now)out.push({id,e,t,s,label,fn})};
+  const intr=Math.max(0,jget(K.intr,[]).length-(+lget(K.intrSeen)||0));
+  if(intr)add('intr','shield','নতুন '+bn(intr)+'টি ভুল আনলক চেষ্টা','কেউ তোমার অ্যাপ খোলার চেষ্টা করেছে — দেখে নাও','দেখো','openIntr()');
+  const vm=await loadMetas(st('vault'),'meta'),nm=await loadMetas(st('notes'),'data');
+  const lb=+lget(K.lastBackup)||0,days=lb?(now-lb)/864e5:null,has=vm.length+nm.length,total=vm.reduce((a,b)=>a+(b.size||0),0);
+  if(has&&(!lb||days>30))add('backup','photo',lb?'ব্যাকআপ পুরোনো হয়ে গেছে':'এখনো ব্যাকআপ নেওয়া হয়নি',lb?bn(Math.floor(days))+' দিন আগে শেষ ব্যাকআপ নেওয়া — ফোন হারালে সব যাবে':bn(vm.length)+'টি ফাইল ও '+bn(nm.length)+'টি নোট ঝুঁকিতে আছে','এখনই নাও','doBackup().then(renderSuggest)');
+  if(await isWeakPin())add('weak','key','PIN খুব সহজ','১২৩৪-এর মতো PIN সহজে আন্দাজ করা যায়','বদলাও','openChange()');
+  if(!lget(K.decoy)&&vm.length>=3)add('fake','face','ফেক PIN সেট করো','জোর করে খুলতে বললে নকল খালি ভল্ট দেখাতে পারবে','সেট করো','openFake()');
+  const h=new Date().getHours();
+  if((h>=19||h<5)&&document.documentElement.dataset.theme==='light')add('night','sparkle','রাত হয়েছে','ডার্ক মোডে চোখের আরাম হবে','ডার্ক করো',"setTheme('dark');renderSuggest()");
+  if(!jget(lockedKey(),[]).length)add('noapp','lock','এখনো কোনো অ্যাপ লক করোনি','WhatsApp, Gallery-র মতো অ্যাপ লক করে রাখো',"বেছে নাও","$('#aSearch').focus()");
+  if(total>100*1048576)add('big','photo','ভল্ট বড় হচ্ছে',fmtSize(total)+' জায়গা নিয়েছে — বড় ফাইলগুলো দেখে নাও','দেখো',"tab('vault');setFilter('big')");
+  return out.slice(0,2)}
+async function renderSuggest(){
+  const box=$('#sgBox');if(!box)return;const list=await computeSuggestions();
+  box.innerHTML=MODE==='real'?list.map((g,i)=>'<div class="sg" style="--i:'+i+'">'+E3(g.e,38)+'<div class="grow"><div class="nm">'+g.t+'</div><div class="sb">'+g.s+'</div></div><button class="btn primary sm" onclick="'+g.fn+'">'+g.label+'</button><button class="x" onclick="dismissSg(\''+g.id+'\')">'+I('x',15)+'</button></div>').join(''):''}
+function dismissSg(id){const d=jget(SGK,{});d[id]=Date.now()+7*864e5;lset(SGK,JSON.stringify(d));renderSuggest()}
+function setSg(on){lset('alv_sg_off',on?'0':'1');renderSettings(true)}
+
+/* ---- command palette (works offline) ---- */
+const CMD_HINTS=['নতুন নোট','ক্যামেরা চালু করো','ভয়েস নোট','ডার্ক মোড','নিয়ন চালু করো','WhatsApp লক করো','ব্যাকআপ নাও','স্কোর দেখাও','ইনসাইটস','খোঁজো বিল'];
+const APPAL=[['whatsapp','হোয়াটসঅ্যাপ','হোয়াটসআপ'],['messenger','মেসেঞ্জার'],['instagram','ইনস্টাগ্রাম','ইন্সটাগ্রাম','insta'],['facebook','ফেসবুক'],['telegram','টেলিগ্রাম'],['youtube','ইউটিউব'],['gmail','জিমেইল'],['gallery','গ্যালারি'],['play store','playstore','প্লে স্টোর','প্লেস্টোর'],['bkash','বিকাশ'],['settings app','সেটিংস অ্যাপ']];
+const normCmd=t=>String(t||'').toLowerCase().replace(/[।?!.,]/g,' ').replace(/\s+/g,' ').trim();
+const hasW=(t,...ws)=>ws.some(w=>t.includes(w));
+function openCmd(){
+  const ov=$('#ov'),sh=$('#sheet');
+  sh.innerHTML='<div class="grab"></div><div class="cmdhd">'+E3('sparkle',34)+'<h3 style="margin:0">স্মার্ট কমান্ড</h3></div><div class="sbody"><input class="inp" id="cmdIn" style="margin-bottom:10px" placeholder="যা করতে চাও লেখো… যেমন: নতুন নোট" autocomplete="off" onkeydown="if(event.key===\'Enter\')cmdGo()"><button class="btn primary" onclick="cmdGo()">'+I('send',18)+' করো</button><div class="cmdchips">'+CMD_HINTS.map(h=>'<button onclick="cmdPick(this.textContent)">'+h+'</button>').join('')+'</div><div id="cmdRes"></div></div>';
+  ov.classList.add('on');ov.onclick=e=>{if(e.target===ov)closeCmd()};setTimeout(()=>{const i=$('#cmdIn');if(i)i.focus()},380)}
+function closeCmd(){$('#ov').classList.remove('on')}
+function cmdPick(t){$('#cmdIn').value=t;cmdGo()}
+async function cmdGo(){const raw=$('#cmdIn').value,t=normCmd(raw);if(!t)return;await runCmd(t)}
+async function runCmd(t){
+  const go=fn=>{closeCmd();setTimeout(fn,220);return true};
+  const unW=hasW(t,'আনলক','unlock','লক খুল','তালা খুল'),lockW=unW||hasW(t,'লক','lock','তালা');
+  if(lockW){const ai=APPAL.findIndex(a=>a.some(w=>t.includes(w)));
+    if(ai>=0){const pkg=APPS[ai][0],on=!unW;return go(()=>{tab('applock');toggleApp(pkg,on);renderApps();toast(APPS[ai][1]+(on?' লক করা হয়েছে':' আনলক করা হয়েছে'),'ok')})}}
+  if(/^(খোঁজ|খুঁজ|খুজ|search|find)/.test(t)){const q=t.replace(/^(খোঁজো|খোঁজ|খুঁজে দাও|খুঁজে|খুঁজো|খুঁজ|খুজ|search for|search|find)\s*/,'').trim();if(q)return showFind(q)}
+  const off=hasW(t,'বন্ধ','off');
+  const rules=[
+   [['নতুন নোট','নোট লিখ','নোট লেখ','new note','write note'],()=>openNote(null)],
+   [['ভয়েস','রেকর্ড','voice','record'],()=>openVoice()],
+   [['ক্যামেরা','ছবি তোল','ভিডিও তোল','camera'],()=>openCam()],
+   [['ব্যাকআপ','backup'],()=>doBackup()],
+   [['ইনসাইট','ব্যবহার','স্ট্যাটস','insight','stats'],()=>openInsights()],
+   [['স্কোর','score','সিকিউরিটি','নিরাপত্তা'],()=>openScore()],
+   [['ইনট্রুডার','intruder','ভুল চেষ্টা'],()=>openIntr()],
+   [['ফেক পিন','ফেক pin','fake pin','fake'],()=>openFake()],
+   [['পিন বদল','পিন পরিবর্তন','change pin','pin change'],()=>openChange()],
+   [['প্যাটার্ন','pattern'],()=>openPatSetup()],
+   [['লাইট মোড','light mode','লাইট'],()=>{setTheme('light');toast('লাইট মোড চালু','ok')}],
+   [['ডার্ক','dark'],()=>{setTheme('dark');toast('ডার্ক মোড চালু','ok')}],
+   [['নিয়ন','neon'],()=>{setNeon(!off);toast(off?'নিয়ন বন্ধ':'নিয়ন চালু','ok')}],
+   [['সাউন্ড','sound','শব্দ'],()=>{lset(K.sound,off?'0':'1');toast(off?'সাউন্ড বন্ধ':'সাউন্ড চালু','ok')}],
+   [['ভাইব্রেশন','vibrat'],()=>{lset(K.vibe,off?'0':'1');toast(off?'ভাইব্রেশন বন্ধ':'ভাইব্রেশন চালু','ok')}],
+   [['লক করো','লক কর','এখনই লক','lock now','lock','তালা'],()=>lockNow()],
+   [['এআই','চ্যাট'],()=>tab('ai')],
+   [['ভল্ট','vault'],()=>tab('vault')],
+   [['নোট','note'],()=>tab('notes')],
+   [['সেটিংস','settings'],()=>tab('settings')],
+   [['অ্যাপ লক','app lock'],()=>tab('applock')],
+   [['কটা বাজে','সময়','টাইম','time'],()=>{const d=new Date();toast('এখন '+bn(pad(d.getHours())+':'+pad(d.getMinutes())),'ok')}],
+   [['তারিখ','আজকের দিন','date'],()=>{toast(new Date().toLocaleDateString('bn-BD',{weekday:'long',day:'numeric',month:'long'}),'ok')}]];
+  for(const [ws,fn] of rules){if(hasW(t,...ws))return go(fn)}
+  if(/^(hi|hello|হ্যালো|হাই)(\s|$)/.test(t)||hasW(t,'কেমন আছ'))return go(()=>toast('হ্যালো'+(lget(K.name)?' '+lget(K.name):'')+'! কী করতে পারি?','ok'));
+  return showFind(t,true)}
+async function showFind(q,fallback){
+  const box=$('#cmdRes');box.innerHTML='<div class="sb tc" style="padding:10px">খোঁজা হচ্ছে…</div>';
+  const vm=await loadMetas(st('vault'),'meta'),nm=await loadMetas(st('notes'),'data');VI=vm;NI=nm;
+  const t=q.toLowerCase(),vr=vm.filter(x=>(x.name||'').toLowerCase().includes(t)).slice(0,6),nr=nm.filter(x=>((x.title||'')+' '+(x.body||'')).toLowerCase().includes(t)).slice(0,6);
+  if(!vr.length&&!nr.length){box.innerHTML='<div class="sb tc" style="padding:12px">'+(fallback?'বুঝতে পারিনি, আর "'+esc(q)+'" নামে কিছুও পাওয়া যায়নি।<br>ওপরের কমান্ডগুলো চেষ্টা করো।':'"'+esc(q)+'" নামে কিছু পাওয়া যায়নি।')+'</div>';return true}
+  box.innerHTML=vr.map(x=>'<div class="row click" onclick="cmdOpen(\'v\',\''+x.id+'\')"><div class="thumb">'+(x.thumb?'<img alt="" src="'+x.thumb+'">':I(x.type==='video'?'video':x.type==='image'?'image':'file',20))+'</div><div class="grow"><div class="nm">'+esc(x.name)+'</div><div class="sb">ভল্ট • '+fmtSize(x.size)+'</div></div></div>').join('')+
+    nr.map(x=>'<div class="row click" onclick="cmdOpen(\'n\',\''+x.id+'\')"><div class="ib e">'+(x.kind==='voice'?E3('mic',30):E3('note',30))+'</div><div class="grow"><div class="nm">'+esc(x.title||'শিরোনামহীন')+'</div><div class="sb">নোট • '+fmtDT(x.updatedAt)+'</div></div></div>').join('');return true}
+function cmdOpen(k,id){closeCmd();setTimeout(()=>{if(k==='v')openItem(id);else openNote(id)},220)}
+
+/* ---- insights ---- */
+async function openInsights(){if(MODE!=='real')return;
+  show('insights');const body=$('#insBody');body.innerHTML='';
+  const vm=await loadMetas(st('vault'),'meta'),nm=await loadMetas(st('notes'),'data'),sc=await computeScore();
+  const ul=jget('alv_unlocks',[]),now=new Date(),day0=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime(),D=['রবি','সোম','মঙ্গল','বুধ','বৃহ','শুক্র','শনি'],days=[];
+  for(let i=6;i>=0;i--){const t=day0-i*864e5;days.push({l:D[new Date(t).getDay()],n:ul.filter(x=>x>=t&&x<t+864e5).length})}
+  const mx=Math.max(1,...days.map(d=>d.n)),week=days.reduce((a,b)=>a+b.n,0);
+  const bk=[['ভোর/সকাল',5,11],['দুপুর',11,15],['বিকেল',15,18],['সন্ধ্যা',18,21],['রাত',21,29]],cnt=bk.map(()=>0);
+  ul.filter(x=>Date.now()-x<30*864e5).forEach(x=>{let h=new Date(x).getHours();if(h<5)h+=24;const i=bk.findIndex(b=>h>=b[1]&&h<b[2]);if(i>=0)cnt[i]++});
+  const best=cnt.some(c=>c)?bk[cnt.indexOf(Math.max(...cnt))][0]:'—';
+  const types=[['image','ছবি','photo'],['video','ভিডিও','camera'],['doc','ডকুমেন্ট','note']].map(([t,l,e])=>{const a=vm.filter(x=>x.type===t);return{l,e,n:a.length,sz:a.reduce((s,x)=>s+(x.size||0),0)}});
+  const msz=Math.max(1,...types.map(t=>t.sz)),voice=nm.filter(n=>n.kind==='voice').length,lb=+lget(K.lastBackup)||0;
+  body.innerHTML='<div class="stats"><div class="stat"><div class="se" data-e="lock" data-s="36"></div><b>'+bn(week)+'</b><span>এই সপ্তাহে আনলক</span></div><div class="stat"><div class="se" data-e="face" data-s="36"></div><b style="font-size:19px;padding-top:5px">'+best+'</b><span>সবচেয়ে বেশি ব্যবহারের সময়</span></div></div>'+
+   '<div class="stats"><div class="stat"><div class="se" data-e="photo" data-s="36"></div><b>'+bn(vm.length)+'</b><span>ভল্টে ফাইল • '+fmtSize(vm.reduce((a,b)=>a+(b.size||0),0))+'</span></div><div class="stat"><div class="se" data-e="note" data-s="36"></div><b>'+bn(nm.length)+'</b><span>নোট ('+bn(voice)+'টি ভয়েস)</span></div></div>'+
+   '<div class="card pad"><div class="lbl">গত ৭ দিনে আনলক</div><div class="chartbars">'+days.map(d=>'<div class="cb"><b>'+(d.n?bn(d.n):'')+'</b><i data-h="'+Math.round(d.n/mx*100)+'"></i><span>'+d.l+'</span></div>').join('')+'</div></div>'+
+   '<div class="card pad"><div class="lbl">ভল্টে কী কী আছে</div>'+types.map(t=>'<div class="insrow"><div class="top"><span data-e="'+t.e+'" data-s="26"></span><div class="grow"><span>'+t.l+'</span><small>'+bn(t.n)+'টি • '+fmtSize(t.sz)+'</small></div></div><div class="hbar"><i data-w="'+Math.round(t.sz/msz*100)+'"></i></div></div>').join('')+'</div>'+
+   '<div class="row click" onclick="openScore()"><div class="ib e">'+E3('shield',32)+'</div><div class="grow"><div class="nm">সিকিউরিটি স্কোর: '+bn(sc.total)+'/'+bn(100)+'</div><div class="sb">'+scLabel(sc.total)+'</div></div><span class="chev">'+I('chev',18)+'</span></div>'+
+   '<div class="row"><div class="ib e">'+E3('key',32)+'</div><div class="grow"><div class="nm">শেষ ব্যাকআপ</div><div class="sb">'+(lb?fmtDT(lb):'এখনো নেওয়া হয়নি')+'</div></div></div>';
+  injectIcons();
+  setTimeout(()=>{$$('#insBody .cb i').forEach(i=>{i.style.height=Math.max(4,+i.dataset.h)+'%'});$$('#insBody .hbar i').forEach(i=>{i.style.width=(+i.dataset.w)+'%'})},120)}
+
+
+/* =========================================================
+   legacy migration (v2–v5 stored everything in localStorage)
+   ========================================================= */
+async function migrateLegacy(){
+  const ph=lget(K.pin);if(!ph||!DB)return;
+  const xd=(e,k)=>{const r=atob(e);let o='';for(let i=0;i<r.length;i++)o+=String.fromCharCode(r.charCodeAt(i)^k.charCodeAt(i%k.length));return o};
+  const lv=jget('alv_vault_items',null),ln=jget('alv_notes',null);
+  if(lv){for(const it of lv){try{const du=xd(it.data,ph),mime=it.mime||(du.slice(5,du.indexOf(';'))||'application/octet-stream'),buf=unb64(du.slice(du.indexOf(',')+1));
+      const type=it.type||(mime.startsWith('image/')?'image':mime.startsWith('video/')?'video':'doc'),meta={name:it.name||'ফাইল',mime,type,size:it.size||buf.byteLength,addedAt:it.addedAt||Date.now(),thumb:null};
+      await dbPut('vault',{id:it.id||String(Math.random()),addedAt:meta.addedAt,file:await seal(buf,'real'),meta:await sealJ(meta,'real')})}catch(e){}}ldel('alv_vault_items')}
+  if(ln){for(const n of ln){try{const body=xd(n.body,ph);await dbPut('notes',{id:n.id||String(Math.random()),updatedAt:n.updatedAt||Date.now(),data:await sealJ({title:n.title||'',body},'real')})}catch(e){}}ldel('alv_notes')}}
+
+/* =========================================================
+   init
+   ========================================================= */
+document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='aiIn')document.body.classList.add('kb')});
+document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='aiIn')setTimeout(()=>document.body.classList.remove('kb'),50)});
+if(window.visualViewport){const f=()=>{const v=visualViewport,a=$('#app');a.style.height=v.height+'px';a.style.top=v.offsetTop+'px';const m=$('#aiMsgs');if(m&&document.body.classList.contains('kb'))m.scrollTop=m.scrollHeight};visualViewport.addEventListener('resize',f);visualViewport.addEventListener('scroll',f)}
+$('#fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#capIn').onchange=e=>{addFiles(e.target.files,true);e.target.value=''};
+$('#bgIn').onchange=e=>{if(e.target.files[0])setBgFile(e.target.files[0]);e.target.value=''};
+$('#restoreIn').onchange=e=>{doRestore(e.target.files[0]);e.target.value=''};
+if(matchMedia)matchMedia('(prefers-color-scheme: light)').addEventListener&&matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>{if(lget(K.theme)==='auto')applyTheme()});
+setInterval(()=>{if(lget(K.theme)==='time')applyTheme()},60000);
+/* ---- install as app (PWA) ---- */
+let deferredInstall=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;if(curTab==='settings'&&MODE)renderSettings(true)});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;toast('অ্যাপ ইনস্টল হয়েছে ✓','ok',3000);if(curTab==='settings'&&MODE)renderSettings(true)});
+async function installApp(){
+  if(deferredInstall){deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;if(curTab==='settings')renderSettings(true);return}
+  const web=/^https?:$/.test(location.protocol);
+  await sheet({title:'ফোনে অ্যাপ হিসেবে ইনস্টল',html:web
+    ?'<ol><li>Chrome-এর ডানদিকের ওপরের <b>⋮</b> মেনু খোলো</li><li><b>"Install app"</b> বা <b>"Add to Home screen"</b> চাপো</li><li>"Install" চাপলেই হোম স্ক্রিনে আইকন চলে আসবে</li></ol><p>মেনুতে অপশন না দেখালে একবার পেজটা রিলোড করে আবার দেখো।</p>'
+    :'<p>ইনস্টল করার জন্য অ্যাপটা একটা <b>https লিংকে</b> (যেমন GitHub Pages) রাখতে হয় — ফোনে ডাউনলোড করা ফাইল থেকে সরাসরি ইনস্টল হয় না।</p><p>ধাপগুলো ডাউনলোড করা প্যাকেজের README-তে লেখা আছে।</p>',
+    actions:[{label:'ঠিক আছে',kind:'primary',value:true}]})}
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+(async function init(){
+  injectIcons();buildKeypad();applyTheme();applyWall();
+  DB=await openDB();
+  try{await migrateLegacy()}catch(e){console.error(e)}
+  if(!DB)toast('ব্রাউজারে ডেটা সেভ করা যাচ্ছে না — ফাইল শুধু এই সেশনে থাকবে','err',5000);
+  if(!lget(K.pin)){show('setup')}else{show('login');renderLogin()}
+})();
+</script>
+</body>
+</html>
